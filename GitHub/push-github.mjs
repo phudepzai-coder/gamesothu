@@ -94,17 +94,48 @@ function publish() {
     )
       throw Error("Kiểm tra tệp đang chờ commit: " + path);
   }
+  const identity = [];
+  if (!config("user.name")) identity.push("-c", "user.name=Dao Binh Minh");
+  if (!config("user.email"))
+    identity.push("-c", "user.email=game@users.invalid");
   if (staged.length) {
-    const identity = [];
-    if (!config("user.name")) identity.push("-c", "user.name=Dao Binh Minh");
-    if (!config("user.email"))
-      identity.push("-c", "user.email=game@users.invalid");
     git(
       ...identity,
       "commit",
       "-m",
       "Cập nhật Đảo Bình Minh · " + new Date().toISOString(),
     );
+  }
+  // Kiểm tra trước khi gộp để không để lại tệp xung đột trong thư mục game.
+  if (query("ls-remote", "--heads", "origin", "refs/heads/main")) {
+    git(
+      "fetch",
+      "--no-tags",
+      "origin",
+      "refs/heads/main:refs/remotes/origin/main",
+    );
+    if (query("rev-list", "--count", "HEAD..origin/main") !== "0") {
+      console.log("GitHub có cập nhật mới. Đang kiểm tra xung đột...");
+      const check = spawnSync(
+        "git",
+        [
+          ...options,
+          ...identity,
+          "merge-tree",
+          "--write-tree",
+          "HEAD",
+          "origin/main",
+        ],
+        { encoding: "utf8" },
+      );
+      if (check.status !== 0) {
+        console.error(check.stdout, check.stderr);
+        throw Error(
+          "Không thể tự gộp thay đổi. Đã giữ nguyên các commit, chưa push.",
+        );
+      }
+      git(...identity, "merge", "--no-edit", "--ff", "origin/main");
+    }
   }
   // Vẫn thử push nếu lần trước đã commit nhưng mạng bị gián đoạn.
   git("push", "--set-upstream", "origin", "main:main");
