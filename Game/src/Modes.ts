@@ -11,7 +11,7 @@ export function mountModes(root: HTMLElement) {
   const toggle = document.createElement("button");
   toggle.id = "chooseMode";
   toggle.setAttribute("aria-haspopup", "dialog");
-  cabin.append(toggle);
+  cabin.querySelector("#east")!.append(toggle);
   const dialog = document.createElement("dialog");
   dialog.id = "modes";
   dialog.setAttribute("aria-labelledby", "modeTitle");

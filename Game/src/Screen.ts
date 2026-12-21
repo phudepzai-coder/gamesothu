@@ -23,6 +23,23 @@ prompt.innerHTML = `
 prompt.querySelector("img")!.src = fox;
 prompt.oncancel = (e) => e.preventDefault();
 document.body.append(prompt);
+// Chặn menu chọn chữ của Safari khi giữ hoặc kéo qua nhiều nút.
+for (const event of ["contextmenu", "selectstart", "dragstart"]) {
+  document.addEventListener(
+    event,
+    (e) => {
+      if (
+        document.documentElement.classList.contains("touch") &&
+        !(
+          e.target instanceof Element &&
+          e.target.closest("input,textarea,[contenteditable=true]")
+        )
+      )
+        e.preventDefault();
+    },
+    true,
+  );
+}
 const portrait = matchMedia("(orientation: portrait)");
 export function syncOrientation() {
   const block =

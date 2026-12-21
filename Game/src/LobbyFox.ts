@@ -13,7 +13,7 @@ export function mountFox(cabin: HTMLElement) {
     "position:absolute;pointer-events:none;left:27%;top:83.1%;width:17%;height:5.8%;background:radial-gradient(ellipse,#36160394,transparent 70%)";
   const layer = document.createElement("canvas");
   layer.style.cssText =
-    "position:absolute;left:25.5%;top:19%;width:24%;pointer-events:none;filter:drop-shadow(1px 3px 2px #461f1022)";
+    "position:absolute;left:37.5%;transform:translateX(-50%);top:19%;width:calc(var(--base) * .24);pointer-events:none;filter:drop-shadow(1px 3px 2px #461f1022)";
   cabin.prepend(shadow, layer);
   const w = (layer.width = 360),
     h = (layer.height = 640);

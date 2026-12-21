@@ -21,11 +21,23 @@ const url = URL.createObjectURL(
 root.style.setProperty("--art", "url(" + url + ")");
 root.innerHTML = `
 <style>
-#lobby{position:fixed;height:100dvh;box-sizing:border-box;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);--safe-h:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));inset:0;z-index:100;display:grid;place-items:center;background:#442613;isolation:isolate;font-family:Arial,sans-serif}
-#lobby :is(#cabin,#store,#roster){width:min(100%,calc(var(--safe-h) * 16 / 9))}
+#lobby{position:fixed;z-index:100;inset:0;height:100dvh;overflow:hidden;display:grid;grid-template:100% / 100%;place-items:center;background:#442613;isolation:isolate;font-family:Arial,sans-serif;--base:min(100vw,177.777778dvh)}
 #lobby[hidden],#back[hidden]{display:none}
-#lobby::before{content:"";position:absolute;inset:0;background:var(--art) center/cover;filter:blur(24px) brightness(.5);z-index:-1}
-#cabin{width:min(100vw,177.777778dvh);aspect-ratio:16/9;position:relative;background:var(--art) center/100% 100%;container-type:inline-size}
+#lobby :is(#store,#roster){width:177.777778dvh;height:100%;transform:scaleX(var(--fill,1))}
+#cabin{width:100%;height:100%;position:relative;container-type:inline-size;isolation:isolate;--edge:calc(var(--base) / 4);--left:max(0px,calc(env(safe-area-inset-left) - var(--base)*.02));--right:max(0px,calc(env(safe-area-inset-right) - var(--base)*.02))}
+#room{position:absolute;inset:0 var(--right) 0 var(--left);pointer-events:none;z-index:-1}
+#room::before,#room::after,#room div{content:"";position:absolute;top:0;height:100%;width:var(--edge);background:var(--art) left center/400% 100% no-repeat}
+#room::after{right:0;background-position:right center}
+#room::before{left:0}
+#room div{left:var(--edge);right:var(--edge);width:auto;background-position:center;background-size:200% 100%}
+#cabin::before,#cabin::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--left);background:var(--art) left center/5000% 100%;z-index:-2}
+#cabin::after{left:auto;right:0;width:var(--right);background-position:right center}
+#west,#east{position:absolute;top:0;height:100%;width:var(--base);container-type:inline-size;pointer-events:none}
+#west{left:var(--left)}
+#east{right:var(--right)}
+#west button,#east button{pointer-events:auto}
+#cabin #play{bottom:2.3%!important;left:calc(50% - (100% - var(--edge)*2 - var(--left) - var(--right))*.227 + (var(--left) - var(--right))*.5)!important;width:calc((100% - var(--edge)*2 - var(--left) - var(--right))*.454)!important;height:10.5%!important;font-size:min(2.05cqw,4dvh)!important}
+#cabin #mode{left:31%;width:38%;font-size:min(2.65cqw,5.4dvh)}
 #cabin button,#back,#panel button{font-family:inherit;cursor:pointer}
 #cabin button{position:absolute;padding:0;border:0;color:white;background:transparent;border-radius:1cqw;transition:box-shadow .18s,filter .18s}
 #cabin button:hover,#cabin button:focus-visible{box-shadow:0 0 1.6cqw #ffdf75,inset 0 0 1cqw #ffef9e88;outline:2px solid #ffdf88}
@@ -60,14 +72,14 @@ root.innerHTML = `
 @media(prefers-reduced-motion:reduce){#play{animation:none!important}}
 </style>
 <div id="cabin">
-<div id="mode">Đảo Bình Minh</div>
-<div id="profileTag">HỒ SƠ</div>
-<div id="balance">
+<div id="room"><div></div></div><div id="mode">Đảo Bình Minh</div>
+<div id="west"><div id="profileTag">HỒ SƠ</div>
+</div><div id="east"><div id="balance">
 <div class="wallet"><i></i><span id="gold"></span><button id="plusGold" aria-label="Nhận thêm xu"></button></div>
 <div class="wallet"><i></i><span id="gems"></span><button id="plusGems" aria-label="Nhận thêm kim cương"></button></div>
 <button id="settings" aria-label="Cài đặt"><span>CÀI ĐẶT</span></button>
 </div>
-<button id="play">CHƠI NGAY</button>
+</div><button id="play">CHƠI NGAY</button>
 <button id="profile" aria-label="Hồ sơ người chơi" style="left:2.6%;top:4.3%;width:21.5%;height:11.4%"></button>
 <button id="shop" aria-label="Cửa hàng" style="left:2.4%;top:32%;width:14%;height:24%"></button>
 <button id="fox" aria-label="Nhân vật Cáo" style="left:2.4%;top:58%;width:14%;height:24%"></button>
@@ -77,6 +89,25 @@ ${["Rương ngày", "Rương bạc", "Rương nhiệm vụ"].map((name, i) => '<
 <dialog id="panel"></dialog>`;
 root.style.setProperty("--wallet", "url(" + wallet + ")");
 document.body.append(root);
+// Giữ nguyên hai cụm nút ở rìa và chỉ mở rộng phần căn phòng ở giữa.
+for (const id of [
+  "profile",
+  "shop",
+  "fox",
+  "chest",
+  "reward0",
+  "reward1",
+  "reward2",
+]) {
+  root
+    .querySelector(["profile", "shop", "fox"].includes(id) ? "#west" : "#east")!
+    .append(root.querySelector("#" + id)!);
+}
+new ResizeObserver(([entry]) => {
+  const { width, height } = entry.contentRect;
+  if (height)
+    root.style.setProperty("--fill", String((width * 9) / (height * 16)));
+}).observe(root);
 const syncFox = mountFox(root.querySelector<HTMLElement>("#cabin")!);
 mountModes(root);
 const back = document.createElement("button");

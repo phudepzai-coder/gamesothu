@@ -15,6 +15,10 @@ mobile.id = "mobile";
 mobile.innerHTML = `
 <style>
 html.touch,html.touch body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+.touch,.touch body,.touch body *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-user-drag:none;-webkit-tap-highlight-color:transparent}
+.touch input,.touch textarea{-webkit-user-select:text!important;user-select:text!important}
+.touch body{overscroll-behavior:none}
+.touch #mobile button *{pointer-events:none}
 .touch body>canvas{width:100vw!important;height:100dvh!important}
 #mobile{display:none}
 .touch #mobile{display:block;position:fixed;inset:0;z-index:4;pointer-events:none;--u:clamp(45px,min(17.5dvh,8.35vw),95px);font:600 11px system-ui;user-select:none}
