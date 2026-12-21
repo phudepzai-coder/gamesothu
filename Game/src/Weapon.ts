@@ -1,3 +1,4 @@
+import { reach, type Grade } from "./Quality";
 import { foxSlots } from "./GameState";
 import { revealDuration } from "./Visibility";
 import { state as s, type Kind } from "./GameState";
@@ -6,20 +7,20 @@ import { launch } from "./Projectiles";
 import cfg from "../weapons.json";
 const defs = cfg.types;
 export abstract class Weapon {
-  abstract cast(angle: number, length: number): void;
+  abstract cast(angle: number, length: number, g: Grade): void;
 }
 export class Bomb extends Weapon {
-  cast(a: number, length: number) {
-    launch("Bomb", a, Math.min(length, defs.Bomb.range));
+  cast(a: number, length: number, g: Grade) {
+    launch("Bomb", a, Math.min(length, reach("Bomb", g)), s.pos, false, g);
   }
 }
 export class Bow extends Weapon {
-  cast(a: number) {
-    launch("Bow", a, defs.Bow.range);
+  cast(a: number, _length: number, g: Grade) {
+    launch("Bow", a, reach("Bow", g), s.pos, false, g);
   }
 }
 export class Shotgun extends Weapon {
-  cast(a: number) {
+  cast(a: number, _length: number, g: Grade) {
     const d = defs.Shotgun;
     for (let i = 0; i < d.pellets; i++)
       launch(
@@ -29,7 +30,10 @@ export class Shotgun extends Weapon {
             d.arc *
             Math.PI) /
             180,
-        d.range,
+        reach("Shotgun", g),
+        s.pos,
+        false,
+        g,
       );
   }
 }
@@ -50,7 +54,7 @@ export function use(index: number, target: Point) {
   const a = Math.atan2(target.x - s.pos.x, target.z - s.pos.z);
   s.reveal = revealDuration;
   s.held = slot.kind;
-  weapons[slot.kind].cast(a, dist(s.pos, target));
+  weapons[slot.kind].cast(a, dist(s.pos, target), slot.grade);
   slot.remaining = defs[slot.kind].cooldown;
   s.angle = a;
 }

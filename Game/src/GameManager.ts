@@ -28,13 +28,22 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 document.body.append(renderer.domElement);
 function resize() {
-  camera.aspect = innerWidth / innerHeight;
+  const width =
+    renderer.domElement.clientWidth &&
+    document.documentElement.classList.contains("touch")
+      ? renderer.domElement.clientWidth
+      : innerWidth;
+  const height = document.documentElement.classList.contains("touch")
+    ? renderer.domElement.clientHeight || innerHeight
+    : innerHeight;
+  camera.aspect = width / height;
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
-  renderer.setSize(innerWidth, innerHeight);
+  renderer.setSize(width, height);
 }
 resize();
 window.onresize = resize;
+window.visualViewport?.addEventListener("resize", resize);
 bind(renderer.domElement);
 const marker = new T.Mesh(
   new T.RingGeometry(0.29, 0.36, 32),

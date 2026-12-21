@@ -1,3 +1,4 @@
+import { randomGrade, reach } from "./Quality";
 import { hidden, revealDuration } from "./Visibility";
 import { state as s, type Bot } from "./GameState";
 import { starts } from "./MapLoader";
@@ -10,6 +11,7 @@ for (const cell of starts.slice(1))
   s.bots.push({
     ...point(cell),
     name: "villager",
+    grade: randomGrade(),
     weapon: kinds[Math.floor(Math.random() * kinds.length)],
     hp: 100,
     cd: cfg.bot.reactionSeconds,
@@ -20,7 +22,8 @@ for (const cell of starts.slice(1))
     dropped: false,
   });
 function fire(b: Bot, distance: number) {
-  const w = cfg.types[b.weapon];
+  const w = cfg.types[b.weapon],
+    range = reach(b.weapon, b.grade);
   // Lệch cả loạt đạn cùng hướng để giữ nguyên hình quạt shotgun.
   const miss = Math.random() < cfg.bot.missChance;
   const side = Math.random() < 0.5 ? -1 : 1;
@@ -45,10 +48,11 @@ function fire(b: Bot, distance: number) {
       b.weapon,
       angle + offset,
       b.weapon === "Bomb"
-        ? Math.min(miss ? Math.max(distance, margin) : distance, w.range)
-        : w.range,
+        ? Math.min(miss ? Math.max(distance, margin) : distance, range)
+        : range,
       b,
       true,
+      b.grade,
     );
   }
   b.reveal = revealDuration;
@@ -70,7 +74,7 @@ export function villagers(dt: number) {
   for (const b of s.bots) {
     if (b.hp <= 0) {
       if (!b.dropped) {
-        drop(b, b.weapon);
+        drop(b, b.weapon, b.grade);
         b.dropped = true;
       }
       continue;
@@ -93,7 +97,7 @@ export function villagers(dt: number) {
     b.angle = Math.atan2(s.pos.x - b.x, s.pos.z - b.z);
     b.cd = Math.max(0, b.cd - dt);
     b.think -= dt;
-    if (!inWater(b) && d <= cfg.types[b.weapon].range) {
+    if (!inWater(b) && d <= reach(b.weapon, b.grade)) {
       if (b.cd <= 0) fire(b, d);
       b.path = [];
       b.think = 0;

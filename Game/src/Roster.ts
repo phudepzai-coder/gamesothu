@@ -25,7 +25,7 @@ export function mountRoster(
   root.style.setProperty("--roster-art", "url(" + url + ")");
   page.innerHTML = `
  <style>
- #roster{position:relative;width:min(100vw,177.77778vh);aspect-ratio:16/9;background:var(--roster-art) center/100% 100%;container-type:inline-size}
+ #roster{position:relative;width:min(100vw,177.77778dvh);aspect-ratio:16/9;background:var(--roster-art) center/100% 100%;container-type:inline-size}
  #roster button{cursor:pointer;border:0;padding:0;background:transparent;position:absolute;border-radius:1cqw;color:#fff5ce}
  #roster button:hover,#roster button:focus-visible{outline:.18cqw solid #ffdc85;box-shadow:inset 0 0 1cqw #ffe09280,0 0 .7cqw #ffdf73;filter:brightness(1.12)}
  #roster .amount{position:absolute;top:6.2%;height:3.9%;display:grid;place-items:center;font:bold 1.55cqw Arial;background:linear-gradient(#875232,#774024);text-shadow:0 2px 2px #47230a;color:#fff8ed;border-radius:.5cqw}
@@ -77,7 +77,7 @@ export function mountRoster(
           portrait +
             (i
               ? "Xem trước · Chưa mở chơi.<br>Chưa có chỉ số và kỹ năng chính thức."
-              : `<b style="color:#287043">Đang chọn · 100 HP</b><br>Nhanh tay · Tốc độ nhặt đồ +${Math.round((hero.pickupSpeed - 1) * 100)}%<br>Lướt · ${hero.dash.range} ô · Hồi ${hero.dash.cooldown} giây<hr>1 · Cung · ${types.Bow.damage} sát thương<br>2 · Bom · Tối đa ${types.Bomb.damage} sát thương<br>3 · Shotgun · ${types.Shotgun.pellets} viên × ${types.Shotgun.damage} sát thương`),
+              : `<b style="color:#287043">Đang chọn · 100 HP</b><br>Nhanh tay · Tốc độ nhặt đồ +${Math.round((hero.pickupSpeed - 1) * 100)}%<br>Lướt · ${hero.dash.range} ô · Hồi ${hero.dash.cooldown} giây<hr>Phẩm chất Vàng<br>1 · Cung · ${types.Bow.damage} sát thương<br>2 · Bom · Tối đa ${types.Bomb.damage} sát thương<br>3 · Shotgun · ${types.Shotgun.pellets} viên × ${types.Shotgun.damage} sát thương`),
         );
     }
     cards.append(btn);

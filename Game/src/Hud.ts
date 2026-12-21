@@ -1,3 +1,4 @@
+import { grades, art, reach } from "./Quality";
 import { enabled as mobile, heldAction } from "./Mobile";
 import { dashEnd } from "./Skill";
 import { inWater, dist } from "./Pathfinding";
@@ -7,10 +8,10 @@ import { id } from "./Pathfinding";
 import { equip, itemSprite, updateItems } from "./Items";
 import * as T from "three";
 import cfg from "../weapons.json";
-import { state as s, type Kind } from "./GameState";
+import { state as s } from "./GameState";
 import { scene } from "./MapRenderer";
 import { X, Z } from "./MapLoader";
-import { rarity } from "./WeaponSpawner";
+
 import { cursor } from "./Input";
 const defs = cfg.types;
 const ui = document.createElement("div");
@@ -105,8 +106,8 @@ function preview() {
         ? dist(s.pos, end)
         : 0
       : i === 1
-        ? Math.min(dist(s.pos, cursor), defs.Bomb.range)
-        : defs[foxSlots[i]].range;
+        ? Math.min(dist(s.pos, cursor), reach("Bomb", slot?.grade))
+        : reach(foxSlots[i], slot?.grade);
   if (!length) return;
   const x = Math.sin(a) * length,
     z = Math.cos(a) * length;
@@ -127,7 +128,7 @@ const visuals = s.shots.map(() => ({
 export function drawPickups(ctx: CanvasRenderingContext2D) {
   for (const p of s.pickups)
     if (p.active) {
-      ctx.fillStyle = rarity(p.kind).color;
+      ctx.fillStyle = p.kind === "Medkit" ? "#67ff94" : grades[p.grade].color;
       ctx.strokeStyle = "#122733";
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -145,15 +146,17 @@ export function hud(now: number) {
   const timers: string[] = [];
   slots.forEach((el, i) => {
     const w = s.slots[i],
-      key = w?.kind ?? "-";
+      key = w ? art(w.kind, w.grade) : "-";
     if (el.dataset.kind !== key) {
       el.dataset.kind = key;
-      el.style.color = w ? rarity(w.kind).color : "#90aba9";
+      el.style.color = w ? grades[w.grade ?? "gold"].color : "#90aba9";
       const icon = el.querySelector("svg")!;
       icon.style.background =
-        "var(--" + foxSlots[i] + ") center/contain no-repeat";
+        "var(--" + art(foxSlots[i], w?.grade) + ") center/contain no-repeat";
       icon.style.opacity = w ? "1" : ".32";
-      el.querySelector("span")!.textContent = defs[foxSlots[i]].name;
+      el.querySelector("span")!.textContent = w
+        ? grades[w.grade ?? "gold"].name
+        : defs[foxSlots[i]].name;
     }
     const cd = w?.remaining ?? 0;
     el.querySelector("i")!.style.height = w
@@ -168,25 +171,21 @@ export function hud(now: number) {
   });
   const nearby = s.pickups.find((p) => p.active && p.cell === id(s.pos));
   const msg =
-    nearby && blocked(nearby.kind)
-      ? blocked(nearby.kind)
+    nearby && blocked(nearby.kind, nearby.grade)
+      ? blocked(nearby.kind, nearby.grade)
       : s.testing
         ? "THỬ · 1 Cung   2 Bom   3 Shotgun   4 Hộp máu   · G Bia   H Nhận đòn   T Thoát"
         : "T · Thử vũ khí";
-  const status =
-    s.collecting >= 0
-      ? "Đang nhặt " +
-        (s.pickups.find((p) => p.active && p.cell === s.collecting)!.kind ===
-        "Medkit"
-          ? "Hộp máu"
-          : defs[
-              s.pickups.find((p) => p.active && p.cell === s.collecting)!
-                .kind as Kind
-            ].name) +
-        " · " +
-        Math.floor((s.channel / cfg.channelSeconds) * 100) +
-        "%"
-      : msg;
+  const pickup = s.pickups.find((p) => p.active && p.cell === s.collecting);
+  const status = pickup
+    ? "Đang nhặt " +
+      (pickup.kind === "Medkit"
+        ? "Hộp máu"
+        : defs[pickup.kind].name + " " + grades[pickup.grade].name) +
+      " · " +
+      Math.floor((s.channel / cfg.channelSeconds) * 100) +
+      "%"
+    : msg;
   if (hint.textContent !== status) hint.textContent = status;
   debug.textContent =
     "HP " +
@@ -206,6 +205,7 @@ export function hud(now: number) {
     s.medkits +
     "/" +
     cfg.medkitLimit;
+  fan.scale.setScalar(reach("Shotgun", s.slots[2]?.grade) / defs.Shotgun.range);
   fan.position.set(s.pos.x, 0.13, s.pos.z);
   fan.rotation.y = Math.atan2(cursor.x - s.pos.x, cursor.z - s.pos.z);
   preview();
@@ -224,10 +224,12 @@ export function hud(now: number) {
     const x = X(p.cell),
       z = Z(p.cell);
     for (const m of [ring, halo]) {
-      m.material.color.set(rarity(p.kind).color);
+      m.material.color.set(
+        p.kind === "Medkit" ? "#67ff94" : grades[p.grade].color,
+      );
       m.position.set(x, 0.1, z);
     }
-    equip(icon, p.kind, 1.05);
+    equip(icon, p.kind, 1.05, p.grade);
     icon.position.set(x, 0.72 + 0.08 * Math.sin(now * 0.004), z);
     halo.scale.setScalar(1 + 0.16 * Math.sin(now * 0.005));
   });

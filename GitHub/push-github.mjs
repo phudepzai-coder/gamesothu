@@ -78,6 +78,7 @@ function publish() {
     "GitHub/push-github.mjs",
     "GitHub/.gitattributes",
     "Run Game/Choi Game.html",
+    "Run Game/game.webmanifest",
     "Run Game/.gitattributes",
     "README.md",
     "index.html",

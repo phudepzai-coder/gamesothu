@@ -23,7 +23,7 @@ export function mountModes(root: HTMLElement) {
  #chooseMode b,#chooseMode i{font:800 1.16cqw Arial;display:grid;align-content:center;height:100%;margin:0;border-radius:.6cqw}
  #chooseMode b{color:#522b14;background:#ffe5b9;text-shadow:none;box-shadow:inset 0 0 .4cqw #aa642e}
  #chooseMode i{background:linear-gradient(#ffcb55,#f68c1c);border:.12cqw solid #ffe991;box-shadow:0 .2cqw .15cqw #61320c}
- #modes{width:min(84vw,139vh,850px);max-width:94vw;max-height:95vh;padding:0;border:none;border-radius:1.35em;background:none;container-type:inline-size;color:#fff7e7;overflow:visible}
+ #modes{width:min(84vw,139dvh,850px);max-width:94vw;max-height:95dvh;padding:0;border:none;border-radius:1.35em;background:none;container-type:inline-size;color:#fff7e7;overflow:visible}
  #modes::backdrop{background:#1f0c03a8}
  #modes article{margin:0 .8cqw;border-radius:2.3cqw;background:repeating-linear-gradient(4deg,#ffffff04 0 2px,transparent 2px 15px),linear-gradient(120deg,#995c33,#7d4420 55%,#9a5b2f);box-shadow:0 .8cqw 2cqw #1f080593,inset 0 0 0 .37cqw #542711,inset 0 0 0 .7cqw #bb7b49;padding-bottom:3.6cqw}
  #modes h2{position:relative;text-align:center;margin:0 -.8cqw;padding:1.8cqw 0 1.4cqw;font:900 3.5cqw Arial;text-shadow:0 .24cqw .2cqw #552807;background:linear-gradient(#bb8050,#9c5d33);border-radius:2cqw;border:.4cqw solid #653419;box-shadow:inset 0 0 0 .3cqw #dea26a,0 .6cqw .75cqw #47200888}

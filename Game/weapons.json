@@ -61,6 +61,19 @@
   "initial": 45,
   "houseSeconds": 30,
   "medkitLimit": 2,
+  "qualities": {
+    "bronze": { "name": "Đồng", "color": "#ff9854", "step": -2, "weight": 55 },
+    "silver": { "name": "Bạc", "color": "#d6ecff", "step": -1, "weight": 30 },
+    "gold": { "name": "Vàng", "color": "#ffcf32", "step": 0, "weight": 15 },
+    "ultimate": {
+      "name": "Tối Thượng",
+      "color": "#ce82ff",
+      "step": 1,
+      "weight": 0
+    }
+  },
+  "damageStep": 5,
+  "rangeStep": 0.1,
   "bot": {
     "sight": 3,
     "reactionSeconds": 2,

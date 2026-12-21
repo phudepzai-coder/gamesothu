@@ -1,0 +1,11 @@
+{
+  "name": "Đảo Bình Minh",
+  "short_name": "Đảo Bình Minh",
+  "lang": "vi",
+  "start_url": "./Choi%20Game.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#103533",
+  "theme_color": "#103533"
+}

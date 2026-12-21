@@ -1,3 +1,4 @@
+import { damage, type Grade } from "./Quality";
 import { state as s, type Kind, type Shot, type Target } from "./GameState";
 import { clear, dist, type Point } from "./Pathfinding";
 
@@ -10,10 +11,12 @@ export function launch(
   range: number,
   origin: Point = s.pos,
   enemy = false,
+  grade: Grade = "gold",
 ) {
   const p = s.shots.find((q) => !q.active);
   if (!p) return;
   p.enemy = enemy;
+  p.damage = damage(kind, grade);
   p.kind = kind;
   p.active = true;
   p.age = p.height = p.travel = 0;
@@ -53,7 +56,7 @@ function explode(p: Shot) {
   const victims = p.enemy ? [null] : [...s.targets, ...s.bots];
   for (const t of victims) {
     const r = dist(t ?? s.pos, p) / d.radius;
-    if (r <= 1) hit(t, p, d.damage * (1 - r * d.falloff), d.push);
+    if (r <= 1) hit(t, p, p.damage * (1 - r * d.falloff), d.push);
   }
 }
 export function advance(dt: number) {
@@ -91,7 +94,7 @@ export function advance(dt: number) {
         if (dist(p, s.pos) <= cfg.targetRadius + d.radius) {
           hurt(
             cfg.bot.damageMultiplier *
-              d.damage *
+              p.damage *
               (p.kind === "Shotgun"
                 ? 1 - (defs.Shotgun.falloff * next) / p.range
                 : 1),
@@ -112,7 +115,7 @@ export function advance(dt: number) {
         hit(
           victim,
           p,
-          d.damage *
+          p.damage *
             (1 -
               (p.kind === "Shotgun"
                 ? (defs.Shotgun.falloff * next) / p.range

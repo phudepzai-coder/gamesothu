@@ -26,7 +26,7 @@ export function mountStore(
   page.style.backgroundImage = "url(" + art + ")";
   page.innerHTML = `
  <style>
- #store{position:relative;width:min(100vw,177.777778vh);aspect-ratio:16/9;background-size:100% 100%;container-type:inline-size}
+ #store{position:relative;width:min(100vw,177.777778dvh);aspect-ratio:16/9;background-size:100% 100%;container-type:inline-size}
  #store button{position:absolute;border:0;padding:0;background:transparent;cursor:pointer;border-radius:1cqw;transition:box-shadow .16s,background .16s}
  #store button:hover,#store button:focus-visible{outline:.16cqw solid #ffde78;box-shadow:0 0 1cqw #ffd45b,inset 0 0 1.3cqw #ffe79780;background:#fff1}
  #store button:active{background:#ffdc5a45}

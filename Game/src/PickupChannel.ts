@@ -1,3 +1,4 @@
+import { grades, type Grade } from "./Quality";
 import { foxSlots } from "./GameState";
 import { hero } from "../characters.json";
 import { state as s, type Item } from "./GameState";
@@ -12,13 +13,14 @@ export function heal() {
   s.medkits--;
   return "+" + Math.round(amount) + " HP";
 }
-export function blocked(kind: Item) {
+export function blocked(kind: Item, grade: Grade) {
   if (kind === "Medkit") {
     if (s.medkits >= cfg.medkitLimit) return "Túi đã đầy hộp máu";
     return "";
   }
   if (!foxSlots.includes(kind)) return "Cáo không dùng được vũ khí này";
-  return s.slots.some((w) => w?.kind === kind)
+  const old = s.slots[foxSlots.indexOf(kind)];
+  return old && grades[old.grade ?? "gold"].step >= grades[grade].step
     ? "Đã có " + cfg.types[kind].name
     : "";
 }
@@ -35,7 +37,7 @@ export function channel(dt: number) {
   if (!p) {
     let radius = 0.83;
     for (const q of s.pickups) {
-      if (!q.active || blocked(q.kind)) continue;
+      if (!q.active || blocked(q.kind, q.grade)) continue;
       const center = point(q.cell),
         d = dist(center, s.pos);
       if (d <= radius && clear(s.pos, center)) {
@@ -44,7 +46,7 @@ export function channel(dt: number) {
       }
     }
   }
-  if (!p || blocked(p.kind)) {
+  if (!p || blocked(p.kind, p.grade)) {
     resetChannel();
     return;
   }
@@ -64,7 +66,12 @@ export function channel(dt: number) {
   }
   s.held = p.kind;
   const index = foxSlots.indexOf(p.kind);
-  s.slots[index] = { kind: p.kind, remaining: 0, order: ++s.serial };
+  s.slots[index] = {
+    kind: p.kind,
+    grade: p.grade,
+    remaining: s.slots[index]?.remaining ?? 0,
+    order: ++s.serial,
+  };
   p.active = false;
   resetChannel();
 }

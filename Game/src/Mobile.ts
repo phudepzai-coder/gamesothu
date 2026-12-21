@@ -1,5 +1,6 @@
+import { grades, art, reach } from "./Quality";
 import { foxSlots } from "./GameState";
-import { syncOrientation } from "./Screen";
+import { autoScreen, syncOrientation } from "./Screen";
 import { state as s } from "./GameState";
 import { cursor } from "./Input";
 import { dash } from "./Skill";
@@ -21,21 +22,21 @@ html.touch,html.touch body{width:100%;height:100%;overflow:hidden;overscroll-beh
 .touch #mobile button,.touch #stick{touch-action:none;pointer-events:auto;position:absolute;border-radius:50%;box-shadow:0 2px 5px #07171975,inset 0 0 0 3px #fff2;box-sizing:border-box;border:2px solid #ffefbbbd;background:radial-gradient(#31515bd4,#0a2129d6);color:white;text-shadow:0 1px 3px #000;font:700 11px system-ui;padding:0}
 .touch #mobile button{width:var(--u);height:var(--u);display:grid;place-content:center;justify-items:center}
 .touch #mobile button:active{border-color:white;background:#197e76}
-#stick{bottom:max(7vh,env(safe-area-inset-bottom));left:max(6vw,env(safe-area-inset-left));width:calc(2.04 * var(--u));height:calc(2.04 * var(--u));display:grid;place-items:center;opacity:.83}
+#stick{bottom:max(7dvh,env(safe-area-inset-bottom));left:max(6vw,env(safe-area-inset-left));width:calc(2.04 * var(--u));height:calc(2.04 * var(--u));display:grid;place-items:center;opacity:.83}
 #stick i{display:block;width:44%;aspect-ratio:1;border-radius:50%;background:radial-gradient(at 40% 20%,#bfe5db,#578880 60%,#294853);box-shadow:0 3px 6px #0009;border:2px solid #fff9}
  #stick i::before,#stick i::after{position:absolute;top:37%;color:#eee9;font-size:14px}#stick{font-size:14px}#stick::before{content:"▲";position:absolute;top:4%}
 #stick::after{content:"▼";position:absolute;bottom:4%}
 
-#pad{position:absolute;right:max(3vw,env(safe-area-inset-right));bottom:max(1.5vh,env(safe-area-inset-bottom));width:calc(3.45 * var(--u));height:calc(3.25 * var(--u))}
+#pad{position:absolute;right:max(3vw,env(safe-area-inset-right));bottom:max(1.5dvh,env(safe-area-inset-bottom));width:calc(3.45 * var(--u));height:calc(3.25 * var(--u))}
 #pad button{transform:translate(50%,50%)}
-.touch #mobile #roll{right:26%;bottom:34%;width:calc(1.41 * var(--u));height:calc(1.41 * var(--u));border:3px solid #ffe7a9;background:radial-gradient(#b45a24f0,#412519ef 70%);box-shadow:0 0 0 2px #ed9439,0 0 13px #ffb429,inset 0 0 10px #ffc364;font-size:clamp(12px,3.4vh,18px)}
+.touch #mobile #roll{right:26%;bottom:34%;width:calc(1.41 * var(--u));height:calc(1.41 * var(--u));border:3px solid #ffe7a9;background:radial-gradient(#b45a24f0,#412519ef 70%);box-shadow:0 0 0 2px #ed9439,0 0 13px #ffb429,inset 0 0 10px #ffc364;font-size:clamp(12px,3.4dvh,18px)}
 #roll svg{width:calc(.79 * var(--u));height:calc(.66 * var(--u));filter:drop-shadow(0 2px 2px #402010)}
 #mobile i.icon{width:calc(var(--u)*.55);height:calc(var(--u)*.55);background:center/contain no-repeat;font:normal 22px/1 system-ui}
 #mobile button em{position:absolute;font:800 18px system-ui;inset:0;border-radius:50%;background:#001520aa;display:grid;place-items:center}
 #mobile em:empty{display:none}
 
 #fire0{right:81%;bottom:31%}#fire1{right:55%;bottom:71%}#fire2{right:13%;bottom:83%}
-#pad button[data-slot]::before,#heal span{content:attr(data-slot);position:absolute;left:-5%;top:-5%;width:34%;aspect-ratio:1;display:grid;place-items:center;border:1.5px solid #fff9d9;border-radius:50%;background:#203f41;font-size:clamp(11px,3.4vh,17px)}
+#pad button[data-slot]::before,#heal span{content:attr(data-slot);position:absolute;left:-5%;top:-5%;width:34%;aspect-ratio:1;display:grid;place-items:center;border:1.5px solid #fff9d9;border-radius:50%;background:#203f41;font-size:clamp(11px,3.4dvh,17px)}
 .touch #mobile #heal{right:55%;bottom:14%;width:max(42px,calc(.69 * var(--u)));height:max(42px,calc(.69 * var(--u)));border-color:#cef6c4;background:#214b36eb}
 #heal span{width:42%;background:#84281d;top:-8%;left:auto;right:-9%}
 #mobile #heal i{width:72%;height:72%;position:absolute;top:14%;left:14%}
@@ -51,7 +52,7 @@ html.touch,html.touch body{width:100%;height:100%;overflow:hidden;overscroll-beh
 .touch #back{top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));left:auto;bottom:auto;transform:none;z-index:6;margin:0;padding:9px 13px;font-size:17px}
 #aimDot{position:absolute;width:14px;height:14px;border:2px solid #ffdc75;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 4px #000}
 @media(orientation:landscape){.touch #mobile #life{left:calc(max(5vw,env(safe-area-inset-left)) + clamp(74px,min(29dvh,13vw),145px) + 16px)}}
-@media(orientation:portrait){.touch #mobile{--u:clamp(42px,12vw,62px)}#stick{left:3vw}#pad{right:3vw;bottom:4vh}#life{left:50%;transform:translateX(-50%)}}
+@media(orientation:portrait){.touch #mobile{--u:clamp(42px,12vw,62px)}#stick{left:3vw}#pad{right:3vw;bottom:4dvh}#life{left:50%;transform:translateX(-50%)}}
 </style>
 <div id="life"><span></span><div><i></i></div></div><div id="notice"></div>
 <div id="stick" aria-label="Di chuyển"><i></i></div>
@@ -91,7 +92,10 @@ function detect(touch = false) {
     menu.setAttribute("aria-label", "Menu");
   }
 }
-queueMicrotask(() => detect());
+queueMicrotask(() => {
+  detect();
+  autoScreen();
+});
 coarse.addEventListener("change", () => detect());
 window.addEventListener(
   "pointerdown",
@@ -152,7 +156,7 @@ function active() {
 function target(index: number) {
   const kind = s.slots[index]?.kind;
   let nearest: Point | undefined;
-  let range = kind ? cfg.types[kind].range : 0;
+  let range = kind ? reach(kind, s.slots[index]?.grade) : 0;
   if (kind)
     for (const b of s.bots) {
       const d = dist(b, s.pos);
@@ -183,7 +187,7 @@ function drag(e: PointerEvent) {
     dot.hidden = true;
     return;
   }
-  const scale = 6 / el("roll").offsetWidth;
+  const scale = reach("Bomb", s.slots[1]?.grade) / el("roll").offsetWidth;
   aim = { x: dx * scale, z: dz * scale };
   dot.hidden = false;
   dot.style.left = e.clientX + "px";
@@ -240,11 +244,16 @@ export function touchHud() {
     const slot = s.slots[i],
       btn = el("fire" + i);
     const icon = btn.querySelector("i")!;
-    if (btn.dataset.kind !== (slot?.kind ?? "-")) {
-      btn.dataset.kind = slot?.kind ?? "-";
-      icon.style.backgroundImage = "var(--" + foxSlots[i] + ")";
+    const key = slot ? art(slot.kind, slot.grade) : "-";
+    if (btn.dataset.kind !== key) {
+      btn.dataset.kind = key;
+      btn.style.borderColor = slot ? grades[slot.grade ?? "gold"].color : "";
+      icon.style.backgroundImage =
+        "var(--" + art(foxSlots[i], slot?.grade) + ")";
       icon.style.opacity = slot ? "1" : ".32";
-      btn.querySelector("span")!.textContent = cfg.types[foxSlots[i]].name;
+      btn.querySelector("span")!.textContent = slot
+        ? grades[slot.grade ?? "gold"].name
+        : cfg.types[foxSlots[i]].name;
     }
     btn.querySelector("em")!.textContent = wet
       ? "🔒"

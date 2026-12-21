@@ -1,3 +1,4 @@
+import { type Grade } from "./Quality";
 import cfg from "../weapons.json";
 export type Kind = keyof typeof cfg.types;
 // Ô cố định của Cáo theo thứ tự Q, W, E.
@@ -7,6 +8,7 @@ export type Target = Point & { hp: number };
 export type Bot = Target & {
   name: "villager";
   weapon: Kind;
+  grade: Grade;
   angle: number;
   cd: number;
   think: number;
@@ -17,6 +19,7 @@ export type Bot = Target & {
 
 export type Shot = Point & {
   enemy: boolean;
+  damage: number;
   active: boolean;
   kind: Kind | "Explosion";
   angle: number;
@@ -29,7 +32,7 @@ export type Shot = Point & {
   range: number;
   age: number;
 };
-type Slot = { kind: Kind; remaining: number; order: number };
+type Slot = { grade: Grade; kind: Kind; remaining: number; order: number };
 import { starts, doors } from "./MapLoader";
 import { point, dist, type Point } from "./Pathfinding";
 const spawn = starts.sort(
@@ -50,6 +53,7 @@ export const state = {
     { length: cfg.limit + doors.length + 2 * (starts.length - 1) + 20 },
     () => ({
       kind: "Bow" as Item,
+      grade: "gold" as Grade,
       source: "field" as "field" | "house" | "drop" | "test",
       timer: 0,
       cell: -1,
@@ -63,6 +67,7 @@ export const state = {
   shots: Array.from({ length: cfg.poolSize }, (): Shot => ({
     active: false,
     enemy: false,
+    damage: 0,
     kind: "Bow",
     angle: 0,
     ox: 0,

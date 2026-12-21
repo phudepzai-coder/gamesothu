@@ -45,27 +45,73 @@ window.addEventListener(
 );
 
 // Trình duyệt yêu cầu thao tác trực tiếp. Tôn trọng khi người chơi tự thoát toàn màn hình.
-let attempted = false;
-export function enterFullscreen() {
-  if (attempted || document.fullscreenElement) return;
-  attempted = true;
-  const root = document.documentElement as HTMLElement & {
-    webkitRequestFullscreen?: () => Promise<void> | void;
-  };
+const standalone = () =>
+  matchMedia("(display-mode: standalone)").matches ||
+  (navigator as Navigator & { standalone?: boolean }).standalone;
+export function isAppleBrowser() {
+  return (
+    !standalone() &&
+    (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))
+  );
+}
+const doc = document as Document & { webkitFullscreenElement?: Element };
+const root = document.documentElement as HTMLElement & {
+  webkitRequestFullscreen?: () => Promise<void> | void;
+};
+const active = () =>
+  !!(document.fullscreenElement || doc.webkitFullscreenElement);
+let entered = false,
+  pending = false;
+const touch = () => document.documentElement.classList.contains("touch");
+async function landscape() {
+  if (!touch()) return;
   try {
-    const result = document.fullscreenEnabled
-      ? root.requestFullscreen({ navigationUI: "hide" })
-      : root.webkitRequestFullscreen?.();
-    result?.catch(() => {});
+    const orientation = screen.orientation as ScreenOrientation & {
+      lock?: (mode: "landscape") => Promise<void>;
+    };
+    await orientation?.lock?.("landscape");
   } catch {
-    /* Trình duyệt không hỗ trợ vẫn dùng toàn bộ vùng hiển thị. */
+    syncOrientation();
   }
 }
-window.addEventListener(
-  "click",
-  (e) => {
-    if (e.isTrusted && document.documentElement.classList.contains("touch"))
-      enterFullscreen();
-  },
-  true,
-);
+function changed() {
+  if (active()) {
+    entered = true;
+    void landscape();
+  } else if (entered && touch()) screen.orientation?.unlock?.();
+}
+document.addEventListener("fullscreenchange", changed);
+document.addEventListener("webkitfullscreenchange", changed);
+export async function enterFullscreen() {
+  if (entered || pending) return;
+  if (standalone() || active()) {
+    void landscape();
+    return;
+  }
+  pending = true;
+  try {
+    if (document.fullscreenEnabled && root.requestFullscreen)
+      await root.requestFullscreen({ navigationUI: "hide" });
+    else await root.webkitRequestFullscreen?.();
+    if (active() && !entered) changed();
+  } catch {
+    // Nếu lần đầu bị từ chối, thử lại khi người chơi chạm lần sau.
+  } finally {
+    pending = false;
+  }
+}
+export function autoScreen() {
+  if (!touch()) return;
+  if (!standalone() && !active()) void landscape();
+  void enterFullscreen();
+}
+function onGesture(e: Event) {
+  if (e.isTrusted && document.documentElement.classList.contains("touch"))
+    void enterFullscreen();
+}
+window.addEventListener("click", onGesture, true);
+window.addEventListener("touchend", onGesture, {
+  capture: true,
+  passive: true,
+});

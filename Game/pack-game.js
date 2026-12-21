@@ -5,9 +5,30 @@ const tag =
 const js = readFileSync("dist/" + html.match(tag)[1], "utf8");
 mkdirSync("../Run Game", { recursive: true });
 writeFileSync(
+  "../Run Game/game.webmanifest",
+  JSON.stringify(
+    {
+      name: "Đảo Bình Minh",
+      short_name: "Đảo Bình Minh",
+      lang: "vi",
+      start_url: "./Choi%20Game.html",
+      scope: "./",
+      display: "fullscreen",
+      orientation: "landscape",
+      background_color: "#103533",
+      theme_color: "#103533",
+    },
+    null,
+    2,
+  ),
+);
+writeFileSync(
   "../Run Game/Choi Game.html",
   html
-    .replace('<meta charset="utf-8" />', "")
+    .replace(
+      '<meta charset="utf-8" />',
+      '<link rel="manifest" href="./game.webmanifest">',
+    )
     .replace(
       tag,
       () =>
@@ -16,4 +37,3 @@ writeFileSync(
         "</script>",
     ),
 );
-

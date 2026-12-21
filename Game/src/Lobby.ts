@@ -1,4 +1,4 @@
-import { enterFullscreen, mustRotate } from "./Screen";
+import { isAppleBrowser, enterFullscreen, mustRotate } from "./Screen";
 import { mountStore } from "./Store";
 import wallet from "./wallet.png?inline";
 import { mountFox } from "./LobbyFox";
@@ -21,10 +21,11 @@ const url = URL.createObjectURL(
 root.style.setProperty("--art", "url(" + url + ")");
 root.innerHTML = `
 <style>
-#lobby{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#442613;isolation:isolate;font-family:Arial,sans-serif}
+#lobby{position:fixed;height:100dvh;box-sizing:border-box;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);--safe-h:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));inset:0;z-index:100;display:grid;place-items:center;background:#442613;isolation:isolate;font-family:Arial,sans-serif}
+#lobby :is(#cabin,#store,#roster){width:min(100%,calc(var(--safe-h) * 16 / 9))}
 #lobby[hidden],#back[hidden]{display:none}
 #lobby::before{content:"";position:absolute;inset:0;background:var(--art) center/cover;filter:blur(24px) brightness(.5);z-index:-1}
-#cabin{width:min(100vw,177.777778vh);aspect-ratio:16/9;position:relative;background:var(--art) center/100% 100%;container-type:inline-size}
+#cabin{width:min(100vw,177.777778dvh);aspect-ratio:16/9;position:relative;background:var(--art) center/100% 100%;container-type:inline-size}
 #cabin button,#back,#panel button{font-family:inherit;cursor:pointer}
 #cabin button{position:absolute;padding:0;border:0;color:white;background:transparent;border-radius:1cqw;transition:box-shadow .18s,filter .18s}
 #cabin button:hover,#cabin button:focus-visible{box-shadow:0 0 1.6cqw #ffdf75,inset 0 0 1cqw #ffef9e88;outline:2px solid #ffdf88}
@@ -47,7 +48,7 @@ root.innerHTML = `
 #settings span::after{content:"SETTINGS";display:block;color:#ffdda6;font-size:.89cqw}
 #balance button:hover{filter:brightness(1.18)}
 #cabin #profile{height:15.8%!important}
-#panel{color:#57331b;background:linear-gradient(#ffefc9,#f6cd8d);border:5px solid #82431f;border-radius:20px;box-shadow:0 12px 40px #22100688,inset 0 0 0 3px #fff5ce;max-width:min(385px,80vw);max-height:75vh;text-align:center;padding:24px;line-height:1.5}
+#panel{color:#57331b;background:linear-gradient(#ffefc9,#f6cd8d);border:5px solid #82431f;border-radius:20px;box-shadow:0 12px 40px #22100688,inset 0 0 0 3px #fff5ce;max-width:min(385px,80vw);max-height:75dvh;text-align:center;padding:24px;line-height:1.5}
 #panel::backdrop{background:#26160c99;backdrop-filter:blur(4px)}
 #panel h2{margin:0 0 12px;font-size:24px}#panel p{margin:10px 0 18px}
 #panel button,#back{border:2px solid #61371d;color:#fff8de;background:linear-gradient(#b57540,#824623);border-radius:10px;font-weight:700;padding:9px 16px;margin:4px;box-shadow:inset 0 2px #ffffff42,0 2px #552814}
@@ -293,6 +294,13 @@ function showSettings() {
           );
         }
       },
+    );
+  if (isAppleBrowser())
+    option("Ẩn thanh Safari", () =>
+      open(
+        "Mở rộng vùng chơi",
+        "Chạm biểu tượng bên trái thanh địa chỉ Safari → Thêm (…) → Ẩn thanh công cụ. Game tự điều chỉnh theo vùng hiển thị mới.",
+      ),
     );
 }
 get("settings").onclick = showSettings;
