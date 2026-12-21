@@ -1,3 +1,4 @@
+import { effects } from "./FxEvents";
 import { damage, type Grade } from "./Quality";
 import { state as s, type Kind, type Shot, type Target } from "./GameState";
 import { clear, dist, type Point } from "./Pathfinding";
@@ -12,11 +13,19 @@ export function launch(
   origin: Point = s.pos,
   enemy = false,
   grade: Grade = "gold",
+  primary = true,
 ) {
   const p = s.shots.find((q) => !q.active);
   if (!p) return;
   p.enemy = enemy;
-  p.damage = damage(kind, grade);
+  p.grade = grade;
+  p.damage =
+    damage(kind, grade) *
+    (s.bosses.some((b) => b === origin)
+      ? cfg.boss.damageMultiplier
+      : enemy
+        ? cfg.bot.damageMultiplier
+        : 1);
   p.kind = kind;
   p.active = true;
   p.age = p.height = p.travel = 0;
@@ -26,14 +35,17 @@ export function launch(
   p.z = p.oz = origin.z;
   p.dx = Math.sin(angle);
   p.dz = Math.cos(angle);
+  effects.launch?.(p, origin, grade, primary);
   return p;
 }
 export function hurt(damage: number) {
   s.hp = Math.max(0, s.hp - damage);
 }
 function hit(t: Target | null, origin: Point, damage: number, push: number) {
-  if (t) t.hp = Math.max(0, t.hp - damage);
-  else hurt(damage * cfg.bot.damageMultiplier);
+  if (t) {
+    t.hp = Math.max(0, t.hp - damage);
+    if ("alert" in t) t.alert = cfg.boss.alertSeconds;
+  } else hurt(damage);
   if (!push) return;
   const pos = t ?? s.pos;
   const a = Math.atan2(pos.x - origin.x, pos.z - origin.z);
@@ -53,7 +65,7 @@ function explode(p: Shot) {
   p.age = 0;
   p.height = 0;
   // Chỉ tác động lên phe đối phương, kể cả khi nổ ngay dưới chân người ném.
-  const victims = p.enemy ? [null] : [...s.targets, ...s.bots];
+  const victims = p.enemy ? [null] : [...s.targets, ...s.bots, ...s.bosses];
   for (const t of victims) {
     const r = dist(t ?? s.pos, p) / d.radius;
     if (r <= 1) hit(t, p, p.damage * (1 - r * d.falloff), d.push);
@@ -93,8 +105,7 @@ export function advance(dt: number) {
       if (p.enemy) {
         if (dist(p, s.pos) <= cfg.targetRadius + d.radius) {
           hurt(
-            cfg.bot.damageMultiplier *
-              p.damage *
+            p.damage *
               (p.kind === "Shotgun"
                 ? 1 - (defs.Shotgun.falloff * next) / p.range
                 : 1),
@@ -103,10 +114,16 @@ export function advance(dt: number) {
         }
         continue;
       }
-      for (const list of [s.targets, s.bots])
+      for (const list of [s.targets, s.bots, s.bosses])
         for (const t of list) {
           const r = dist(p, t);
-          if (t.hp > 0 && r <= cfg.targetRadius + d.radius && r < best) {
+          if (
+            t.hp > 0 &&
+            r <=
+              (list === s.bosses ? cfg.boss.radius : cfg.targetRadius) +
+                d.radius &&
+            r < best
+          ) {
             victim = t;
             best = r;
           }
@@ -127,4 +144,5 @@ export function advance(dt: number) {
     }
     if (p.travel >= p.range) p.active = false;
   }
+  effects.tick?.(dt);
 }

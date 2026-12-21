@@ -1,3 +1,5 @@
+import { startFx, endFx } from "./CombatFx";
+import { tuning } from "./RibbonBatch";
 import { mustRotate } from "./Screen";
 import { touchHud, resetTouch } from "./Mobile";
 import { inLobby } from "./Lobby";
@@ -117,10 +119,11 @@ function frame(now: number) {
     requestAnimationFrame(frame);
     return;
   }
-  const dt = Math.max(0, Math.min(0.06, (now - last) / 1000));
+  const dt = Math.max(0, Math.min(0.06, (now - last) / 1000)) * tuning.speed;
   last = now;
   // Mô phỏng cố định, độc lập tốc độ vẽ.
-  accumulator += Math.max(0, Math.min(0.5, (now - lastFrame) / 1000));
+  accumulator +=
+    Math.max(0, Math.min(0.5, (now - lastFrame) / 1000)) * tuning.speed;
   lastFrame = now;
   while (accumulator >= step) {
     move(step);
@@ -175,7 +178,9 @@ function frame(now: number) {
   updateAim();
   updateBush();
   touchHud();
+  startFx(accumulator);
   hud(now);
+  endFx();
   renderer.render(scene, camera);
   if (document.documentElement.classList.contains("touch"))
     map.canvas.style.objectPosition = (x / WIDTH) * 100 + "% center";
@@ -220,3 +225,5 @@ function frame(now: number) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+if (import.meta.env.DEV && new URLSearchParams(location.search).has("vfx"))
+  void import("./VfxPreview");

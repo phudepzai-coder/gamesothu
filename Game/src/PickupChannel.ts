@@ -25,53 +25,63 @@ export function blocked(kind: Item, grade: Grade) {
     : "";
 }
 export function resetChannel() {
-  s.channel = 0;
-  s.collecting = -1;
+  for (const p of s.pickups) p.progress = 0;
+  s.collecting.length = 0;
 }
 export function snap(p: Point) {
   return s.pickups.some((q) => q.active && q.cell === id(p)) ? point(id(p)) : p;
 }
 export function channel(dt: number) {
-  // Chạm một lần là đủ. Không đổi mục tiêu khi đang nhặt và bị đẩy lùi.
-  let p = s.pickups.find((q) => q.active && q.cell === s.collecting);
-  if (!p) {
-    let radius = 0.83;
-    for (const q of s.pickups) {
-      if (!q.active || blocked(q.kind, q.grade)) continue;
-      const center = point(q.cell),
-        d = dist(center, s.pos);
-      if (d <= radius && clear(s.pos, center)) {
-        p = q;
-        radius = d;
-      }
+  // Mỗi món có tiến độ riêng. Đi tiếp hoặc nhận sát thương không hủy nhặt.
+  const active = s.collecting;
+  active.length = 0;
+  for (let i = 0; i < s.pickups.length; i++) {
+    const p = s.pickups[i];
+    if (!p.active) continue;
+    if (!p.progress) {
+      const center = point(p.cell);
+      if (
+        dist(s.pos, center) > 0.83 ||
+        blocked(p.kind, p.grade) ||
+        !clear(s.pos, center)
+      )
+        continue;
     }
+    p.progress += dt * hero.pickupSpeed;
+    active.push(i);
   }
-  if (!p || blocked(p.kind, p.grade)) {
-    resetChannel();
-    return;
+  // Nếu nhiều món hoàn tất cùng lúc, xét phẩm chất cao trước để tránh mất món thấp.
+  if (active.length > 1)
+    active.sort(
+      (a, b) =>
+        grades[s.pickups[b].grade].step - grades[s.pickups[a].grade].step,
+    );
+  let pending = 0;
+  for (const i of active) {
+    const p = s.pickups[i];
+    if (blocked(p.kind, p.grade)) {
+      p.progress = 0;
+      continue;
+    }
+    if (p.progress + 1e-8 < cfg.channelSeconds) {
+      active[pending++] = i;
+      continue;
+    }
+    p.progress = 0;
+    p.active = false;
+    p.timer = cfg.houseSeconds;
+    if (p.kind === "Medkit") {
+      s.medkits++;
+      continue;
+    }
+    s.held = p.kind;
+    const index = foxSlots.indexOf(p.kind);
+    s.slots[index] = {
+      kind: p.kind,
+      grade: p.grade,
+      remaining: s.slots[index]?.remaining ?? 0,
+      order: ++s.serial,
+    };
   }
-  if (s.collecting !== p.cell) {
-    resetChannel();
-    s.collecting = p.cell;
-  }
-  // Nội tại của Cáo tăng tiến độ cho cả vũ khí và hộp máu.
-  s.channel += dt * hero.pickupSpeed;
-  if (s.channel + 1e-8 < cfg.channelSeconds) return;
-  p.active = false;
-  p.timer = cfg.houseSeconds;
-  if (p.kind === "Medkit") {
-    s.medkits++;
-    resetChannel();
-    return;
-  }
-  s.held = p.kind;
-  const index = foxSlots.indexOf(p.kind);
-  s.slots[index] = {
-    kind: p.kind,
-    grade: p.grade,
-    remaining: s.slots[index]?.remaining ?? 0,
-    order: ++s.serial,
-  };
-  p.active = false;
-  resetChannel();
+  active.length = pending;
 }

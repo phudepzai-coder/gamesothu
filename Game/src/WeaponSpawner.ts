@@ -47,10 +47,10 @@ export function spawn(
   return place(cell, kind ?? choose(), kind ? "test" : "field", grade);
 }
 // Tìm hai ô gần vị trí bị hạ, không đặt chồng hoặc xuyên tường.
-export function drop(pos: Point, weapon: Kind, grade: Grade) {
+export function drop(pos: Point, weapon: Kind, grade: Grade, withKit = true) {
   const queue = [id(pos)],
     seen = new Set<number>();
-  const loot: Item[] = [weapon, "Medkit"];
+  const loot: Item[] = withKit ? [weapon, "Medkit"] : [weapon];
   for (const i of queue) {
     if (seen.has(i)) continue;
     seen.add(i);

@@ -1,3 +1,6 @@
+import { pose, bowFrames } from "./WeaponMotion";
+import { cursor } from "./Input";
+import { heldAction } from "./Mobile";
 import { art, type Grade } from "./Quality";
 import { hidden } from "./Visibility";
 import * as T from "three";
@@ -74,6 +77,7 @@ function loadSheet(src: string, cells: Record<string, number[]>) {
       }
       ctx.putImageData(pixels, 0, 0);
       tex.needsUpdate = true;
+      if (key.startsWith("Bow-")) bowFrames(c, key.slice(4) as Grade);
       document.documentElement.style.setProperty(
         "--" + key,
         "url(" + c.toDataURL() + ")",
@@ -119,45 +123,127 @@ function hand(parent: T.Group) {
   m.material.rotation = -0.65;
   return m;
 }
-const models = s.bots.map((b) => {
-  const group = new T.Group();
-  const add = (g: T.BufferGeometry, c: number, y: number) => {
-    const m = new T.Mesh(g, new T.MeshStandardMaterial({ color: c }));
-    m.position.y = y;
-    group.add(m);
-  };
-  add(new T.CapsuleGeometry(0.28, 0.35, 4, 8), 0x97432e, 0.49);
-  add(new T.SphereGeometry(0.31, 10, 8), 0xf4bb86, 1);
-  add(new T.ConeGeometry(0.49, 0.39, 10), 0xefad40, 1.29);
-  equip(hand(group), b.weapon, 0.83, b.grade);
+import { makeNpc } from "./NpcModel";
+import villager from "./villager.png?inline";
+import golem from "./golem.png?inline";
+import cfg from "../weapons.json";
+import { reach } from "./Quality";
+const portraits = [villager, golem].map((src) =>
+  URL.createObjectURL(
+    new Blob(
+      [Uint8Array.from(atob(src.split(",")[1]), (c) => c.charCodeAt(0))],
+      { type: "image/png" },
+    ),
+  ),
+);
+const models = [...s.bots, ...s.bosses].map((b) => {
+  const boss = s.bosses.find((v) => v === b);
+  const { group, hand: arm, animate } = makeNpc(b);
+  const weapon = itemSprite(arm);
+  weapon.position.set(boss ? 0.16 : 0.1, boss ? -0.54 : -0.32, 0.24);
+  weapon.material.rotation = -0.65;
   scene.add(group);
   const label = document.createElement("div");
   label.style.cssText =
-    "position:fixed;pointer-events:none;font:bold 12px system-ui;text-shadow:0 1px 3px black;background:#331b1cc9;border-radius:4px;padding:2px 6px;transform:translate(-50%,-100%);border-bottom:3px solid #f85044";
+    "position:fixed;pointer-events:none;font:700 11px system-ui;color:white;text-shadow:0 1px 2px black;background:#281b20e8;border-radius:6px;padding:2px 6px 4px 23px;transform:translate(-50%,-100%);white-space:nowrap";
+  label.hidden = true;
+  label.innerHTML =
+    '<img alt="" style="position:absolute;left:-4px;top:-3px;border-radius:50%;width:24px;height:24px;object-fit:cover;object-position:top;border:1px solid #f8cc85"><span></span><i style="display:block;height:3px;background:#ff7057;border-radius:2px"></i>';
+  label.querySelector("img")!.src = portraits[+!!boss];
+  if (boss)
+    label.style.cssText +=
+      ";font-size:13px;border:1px solid #fdb955;color:#ffe292;background:#28132a";
   document.body.append(label);
-  return { group, label };
+  const bar = label.querySelector("i")!,
+    text = label.querySelector("span")!;
+  const tell = boss
+    ? new T.Mesh(
+        new T.PlaneGeometry(0.12, 1).rotateX(-Math.PI / 2),
+        new T.MeshBasicMaterial({
+          color: 0xff5533,
+          transparent: true,
+          opacity: 0.78,
+          depthWrite: false,
+        }),
+      )
+    : null;
+  if (tell) {
+    tell.visible = false;
+    scene.add(tell);
+  }
+  return { b, boss, group, label, bar, text, weapon, tell, animate };
 });
 const held = hand(paw),
   vec = new T.Vector3();
 held.position.set(0.08, -0.3, 0.29);
-export function updateItems() {
-  if (s.held)
-    equip(held, s.held, 0.89, s.slots.find((w) => w?.kind === s.held)?.grade);
-  s.bots.forEach((b, i) => {
-    const { group, label } = models[i];
-    group.visible = b.hp > 0 && !hidden(b, b.reveal, s.pos);
-    if (!group.visible) {
-      label.hidden = true;
-      return;
-    }
-    group.position.set(b.x, tile(id(b)) === "r" ? -0.26 : 0, b.z);
-    group.rotation.y = b.angle;
-    vec.set(b.x, 1.6, b.z).project(camera);
-    label.hidden = Math.abs(vec.x) > 1 || Math.abs(vec.y) > 1 || vec.z > 1;
-    if (!label.hidden) {
-      label.textContent = b.name + "  " + Math.ceil(b.hp);
-      label.style.left = (vec.x + 1) * 50 + "%";
-      label.style.top = (1 - vec.y) * 50 + "%";
-    }
-  });
+export function updateItems(now: number) {
+  const selected =
+    s.slots[heldAction()] ?? s.slots.find((w) => w?.kind === s.held);
+  held.visible = !!selected;
+  held.material.depthTest = false;
+  held.renderOrder = 5;
+  if (selected) {
+    equip(held, selected.kind, 1.06, selected.grade);
+    pose(
+      held,
+      s,
+      selected.kind,
+      selected.grade ?? "gold",
+      Math.atan2(cursor.x - s.pos.x, cursor.z - s.pos.z),
+    );
+  }
+  models.forEach(
+    ({ b, boss, group, label, bar, text, weapon, tell, animate }) => {
+      if (tell) tell.visible = false;
+      group.visible =
+        b.hp > 0 &&
+        Math.abs(b.x - camera.position.x) < 45 &&
+        Math.abs(b.z - camera.position.z) < 55 &&
+        !hidden(b, b.reveal, s.pos);
+      if (!group.visible) {
+        label.hidden = true;
+        return;
+      }
+      group.position.set(b.x, tile(id(b)) === "r" ? -0.26 : 0, b.z);
+      animate(now, !!boss?.windup);
+      equip(weapon, b.weapon, boss ? 0.85 : 0.76, b.grade);
+      pose(
+        weapon,
+        b,
+        b.weapon,
+        b.grade,
+        b.angle,
+        boss
+          ? boss.windup > 0
+            ? cfg.boss.windup - boss.windup
+            : 0
+          : Math.max(0, 0.3 - b.cd),
+      );
+      if (tell && boss?.windup) {
+        const length =
+          b.weapon === "Bomb" ? boss.aimDistance : reach(b.weapon, b.grade);
+        tell.visible = true;
+        tell.scale.z = length;
+        tell.rotation.y = b.angle;
+        tell.position.set(
+          b.x + (Math.sin(b.angle) * length) / 2,
+          0.18,
+          b.z + (Math.cos(b.angle) * length) / 2,
+        );
+      }
+      vec.set(b.x, boss ? 3.1 : 1.9, b.z).project(camera);
+      label.hidden = Math.abs(vec.x) > 1 || Math.abs(vec.y) > 1 || vec.z > 1;
+      if (!label.hidden) {
+        text.textContent =
+          b.name +
+          " · " +
+          Math.ceil(b.hp) +
+          (boss ? " · " + cfg.types[b.weapon].name : "");
+        bar.style.width = (100 * b.hp) / (boss ? cfg.boss.hp : 100) + "%";
+        bar.style.background = boss?.windup ? "#ffdf56" : "#ff7057";
+        label.style.left = (vec.x + 1) * 50 + "%";
+        label.style.top = (1 - vec.y) * 50 + "%";
+      }
+    },
+  );
 }

@@ -34,6 +34,7 @@ export class Shotgun extends Weapon {
         s.pos,
         false,
         g,
+        i === Math.floor(d.pellets / 2),
       );
   }
 }
@@ -54,7 +55,7 @@ export function use(index: number, target: Point) {
   const a = Math.atan2(target.x - s.pos.x, target.z - s.pos.z);
   s.reveal = revealDuration;
   s.held = slot.kind;
+  s.angle = a;
   weapons[slot.kind].cast(a, dist(s.pos, target), slot.grade);
   slot.remaining = defs[slot.kind].cooldown;
-  s.angle = a;
 }

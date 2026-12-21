@@ -6,7 +6,9 @@ export const foxSlots: readonly Kind[] = ["Bow", "Bomb", "Shotgun"];
 export type Item = Kind | "Medkit";
 export type Target = Point & { hp: number };
 export type Bot = Target & {
-  name: "villager";
+  name: "villager" | "Iron Golem";
+  home: Point;
+  idle: number;
   weapon: Kind;
   grade: Grade;
   angle: number;
@@ -18,6 +20,7 @@ export type Bot = Target & {
 };
 
 export type Shot = Point & {
+  grade: Grade;
   enemy: boolean;
   damage: number;
   active: boolean;
@@ -38,34 +41,65 @@ import { point, dist, type Point } from "./Pathfinding";
 const spawn = starts.sort(
   (a, b) => dist(point(a), { x: 90, z: 44 }) - dist(point(b), { x: 90, z: 44 }),
 )[0];
+export type Boss = Bot & {
+  alert: number;
+  windup: number;
+  aimDistance: number;
+  cooldowns: Record<Kind, number>;
+};
+const bosses = cfg.boss.homes.map(([x, z]): Boss => ({
+  name: "Iron Golem",
+  x,
+  z,
+  home: { x, z },
+  hp: cfg.boss.hp,
+  idle: 0,
+  grade: "ultimate",
+  weapon: "Bow",
+  angle: 0,
+  cd: 1,
+  think: 0,
+  path: [],
+  reveal: 0,
+  dropped: false,
+  alert: 0,
+  windup: 0,
+  aimDistance: 0,
+  cooldowns: { Bow: 0, Bomb: 0, Shotgun: 0 },
+}));
 export const state = {
   pos: point(spawn),
   hp: 100,
   reveal: 0,
   medkits: 0,
   held: null as Kind | null,
+  bosses,
   bots: [] as Bot[],
   grace: 0,
   testing: false,
   slots: Array<Slot | null>(3).fill(null),
   serial: 0,
   pickups: Array.from(
-    { length: cfg.limit + doors.length + 2 * (starts.length - 1) + 20 },
+    {
+      length:
+        cfg.limit + doors.length + 2 * (starts.length - 1) + bosses.length + 20,
+    },
     () => ({
       kind: "Bow" as Item,
       grade: "gold" as Grade,
       source: "field" as "field" | "house" | "drop" | "test",
       timer: 0,
+      progress: 0,
       cell: -1,
       active: false,
     }),
   ),
   nextSpawn: cfg.spawnSeconds,
-  channel: 0,
-  collecting: -1,
+  collecting: [] as number[],
   targets: [] as Target[],
   shots: Array.from({ length: cfg.poolSize }, (): Shot => ({
     active: false,
+    grade: "gold",
     enemy: false,
     damage: 0,
     kind: "Bow",

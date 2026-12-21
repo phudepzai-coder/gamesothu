@@ -48,7 +48,7 @@ try {
   s.hp = 29;
   s.pos = point(drops[1].cell);
   ticks(51, channel);
-  assert(s.channel > 0);
+  assert(drops[1].progress > 0);
   ticks(1, channel);
   assert.equal(s.hp, 29);
   assert.equal(s.medkits, 1);
@@ -59,7 +59,7 @@ try {
   inside.kind = "Medkit";
   s.pos = point(inside.cell);
   ticks(51, channel);
-  assert(s.channel > 0);
+  assert(inside.progress > 0);
   ticks(1, channel);
   assert(!inside.active);
   assert.equal(s.medkits, 1);
@@ -86,7 +86,7 @@ try {
   assert(fifth.active);
   assert.equal(s.medkits, 2);
   assert.equal(s.hp, 36);
-  assert.equal(s.channel, 0);
+  assert.equal(s.collecting.length, 0);
   ticks(1801, tickSpawner);
   assert(inside.active);
   s.slots.fill(null);
@@ -96,10 +96,10 @@ try {
     s.pos.x += 0.36;
     s.path = [{ x: s.pos.x + 2, z: s.pos.z }];
     ticks(20, channel);
-    const progress = s.channel;
+    const progress = p.progress;
     assert(progress > 0);
     hurt(1);
-    assert.equal(s.channel, progress);
+    assert.equal(p.progress, progress);
     s.pos.x += 1.3;
     ticks(31, channel);
     s.path = [];
@@ -116,7 +116,7 @@ try {
     s.pos = point(duplicate.cell);
     ticks(120, channel);
     assert(duplicate.active);
-    assert.equal(s.channel, 0);
+    assert.equal(s.collecting.length, 0);
     assert(s.slots.includes(w));
   }
   const active = () => s.shots.filter((p) => p.active);
@@ -164,11 +164,13 @@ try {
   Object.assign(bot, { x: 91, z: 45, hp: 100 });
   s.pos = { x: 90, z: 45 };
   s.hp = 100;
-  s.channel = 0.5;
+  const ongoing = list()[0];
+  ongoing.progress = 0.5;
   cast("Bomb", 90, 45);
   ticks(48, advance);
   assert.equal(s.hp, 100);
-  assert.equal(s.channel, 0.5);
+  assert.equal(ongoing.progress, 0.5);
+  ongoing.progress = 0;
   assert.deepEqual(s.pos, { x: 90, z: 45 });
   assert(bot.hp < 100);
   Object.assign(bot, { x: 91, z: 45, hp: 100 });
@@ -230,6 +232,88 @@ try {
   ticks(52, channel);
   assert(weaker.active);
   console.log("OK: grades, damage, range, drops and upgrade");
+  const { cell } = await load("MapLoader");
+  const { resetChannel } = await load("PickupChannel");
+  resetChannel();
+  for (const p of s.pickups) p.active = false;
+  s.slots.fill(null);
+  s.medkits = 1;
+  s.pos = { x: 90.5, z: 45.5 };
+  const batch = s.pickups.slice(0, 4);
+  batch.forEach((p, i) =>
+    Object.assign(p, {
+      active: true,
+      cell: cell(90 + (i % 2), 45 + Math.floor(i / 2)),
+      kind: i < 2 ? "Medkit" : i === 2 ? "Bow" : "Bomb",
+      grade: "silver",
+    }),
+  );
+  ticks(25, channel);
+  assert.equal(s.collecting.length, 4);
+  hurt(1);
+  s.pos.x += 3;
+  ticks(27, channel);
+  assert.equal(s.medkits, 2);
+  assert.equal(batch.filter((p) => p.active).length, 1);
+  assert.equal(s.slots[0].kind, "Bow");
+  assert.equal(s.slots[1].kind, "Bomb");
+  assert.equal(s.collecting.length, 0);
+  s.pos = { x: 90.5, z: 45.5 };
+  batch.forEach((p, i) =>
+    Object.assign(p, {
+      active: i < 2,
+      kind: "Shotgun",
+      grade: i ? "gold" : "bronze",
+    }),
+  );
+  ticks(52, channel);
+  assert.equal(s.slots[2].grade, "gold");
+  assert(batch[0].active && !batch[1].active);
+  // Kiểm tra boss riêng để không bị đạn các dân làng xen vào.
+  s.bots = [];
+  s.testing = false;
+  s.grace = 0;
+  s.reveal = 3;
+  s.shots.forEach((p) => (p.active = false));
+  assert.equal(s.bosses.length, 5);
+  const golem = s.bosses[0];
+  for (const kind of ["Bow", "Bomb", "Shotgun"]) {
+    Object.assign(golem, golem.home, { cd: 0, windup: 0 });
+    for (const k of Object.keys(golem.cooldowns))
+      golem.cooldowns[k] = k === kind ? 0 : 5;
+    s.pos = { x: golem.x - 3, z: golem.z };
+    villagers(1 / 60);
+    assert.equal(golem.weapon, kind);
+    assert(golem.windup > 0);
+    const aim = golem.angle;
+    s.pos.z++;
+    ticks(38, villagers);
+    const shots = s.shots.filter((p) => p.active && p.enemy);
+    assert.equal(shots.length, kind === "Shotgun" ? 7 : 1);
+    assert.equal(shots[Math.floor(shots.length / 2)].angle, aim);
+    assert(golem.cooldowns[kind] > 0);
+    s.shots.forEach((p) => (p.active = false));
+  }
+  const previousDrops = list().filter((p) => p.source === "drop").length;
+  for (const boss of s.bosses) {
+    assert.equal(boss.grade, "ultimate");
+    boss.hp = 1;
+    launch("Bow", 0, 2, { x: boss.x, z: boss.z - 1 });
+    ticks(6, advance);
+    assert.equal(boss.hp, 0);
+  }
+  ticks(10, villagers);
+  const rewards = list().filter(
+    (p) => p.source === "drop" && p.grade === "ultimate",
+  );
+  assert.equal(
+    list().filter((p) => p.source === "drop").length,
+    previousDrops + 5,
+  );
+  assert.equal(rewards.length, 5);
+  assert(rewards.every((p) => ["Bow", "Bomb", "Shotgun"].includes(p.kind)));
+  console.log("OK: 5 bosses, locked aim, 3 weapons, one ultimate per death");
+  console.log("OK: simultaneous pickups, medkit cap and quality priority");
   console.log("OK: river lock, bridge combat, 4s dash");
   console.log("OK: spawns, channel, slots, cooldown, hits, walls, arc, pool");
 } finally {

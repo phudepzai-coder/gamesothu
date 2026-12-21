@@ -1,3 +1,4 @@
+import { bombPosition } from "./CombatFx";
 import { grades, art, reach } from "./Quality";
 import { enabled as mobile, heldAction } from "./Mobile";
 import { dashEnd } from "./Skill";
@@ -55,15 +56,12 @@ function flat(g: T.BufferGeometry) {
 const circle = flat(new T.RingGeometry(0.45, 0.53, 48));
 
 const items = s.pickups.map(() => ({
+  progress: mesh(flat(new T.RingGeometry(0.54, 0.62, 100)), 0x61ffcf),
   ring: mesh(circle, 0xffffff),
   icon: itemSprite(),
   halo: mesh(flat(new T.CircleGeometry(0.57, 24)), 0xffffff, 0.25),
 }));
-const progress = mesh(flat(new T.RingGeometry(0.67, 0.77, 100)), 0x61ffcf);
-const pellet = new T.SphereGeometry(0.085, 6, 6),
-  arrow = new T.BoxGeometry(0.055, 0.055, 0.85),
-  bomb = new T.SphereGeometry(0.22, 12, 10);
-const boom = flat(new T.RingGeometry(0.88, 1, 48));
+
 const disc = flat(new T.CircleGeometry(1, 32));
 const fanAngle = radians(defs.Shotgun.arc);
 function radians(deg: number) {
@@ -122,7 +120,7 @@ function preview() {
 const dummy = mesh(new T.CylinderGeometry(0.31, 0.31, 1.3, 10), 0xe53944);
 // Mỗi phần tử trong pool logic có sẵn một mesh và bóng, chỉ đổi hình và vị trí.
 const visuals = s.shots.map(() => ({
-  body: mesh(pellet, 0xffffff),
+  body: itemSprite(),
   shadow: mesh(disc, 0x201427, 0.42),
 }));
 export function drawPickups(ctx: CanvasRenderingContext2D) {
@@ -136,9 +134,25 @@ export function drawPickups(ctx: CanvasRenderingContext2D) {
       ctx.fill();
       ctx.stroke();
     }
+  for (const boss of s.bosses) {
+    if (boss.hp <= 0) continue;
+    const x = boss.x * 2 + 1,
+      z = boss.z * 2 + 1;
+    ctx.beginPath();
+    ctx.moveTo(x, z - 8);
+    ctx.lineTo(x + 7, z);
+    ctx.lineTo(x, z + 8);
+    ctx.lineTo(x - 7, z);
+    ctx.closePath();
+    ctx.fillStyle = "#ffac32";
+    ctx.strokeStyle = "#4b1641";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fill();
+  }
 }
 export function hud(now: number) {
-  updateItems();
+  updateItems(now);
   const t = s.targets[0];
   dummy.visible = !!t && t.hp > 0;
   if (t) dummy.position.set(t.x, 0.65, t.z);
@@ -176,16 +190,19 @@ export function hud(now: number) {
       : s.testing
         ? "THỬ · 1 Cung   2 Bom   3 Shotgun   4 Hộp máu   · G Bia   H Nhận đòn   T Thoát"
         : "T · Thử vũ khí";
-  const pickup = s.pickups.find((p) => p.active && p.cell === s.collecting);
-  const status = pickup
-    ? "Đang nhặt " +
-      (pickup.kind === "Medkit"
-        ? "Hộp máu"
-        : defs[pickup.kind].name + " " + grades[pickup.grade].name) +
-      " · " +
-      Math.floor((s.channel / cfg.channelSeconds) * 100) +
-      "%"
-    : msg;
+  const pickup = s.pickups[s.collecting[0]];
+  const status =
+    s.collecting.length > 1
+      ? "Đang nhặt " + s.collecting.length + " vật phẩm"
+      : pickup
+        ? "Đang nhặt " +
+          (pickup.kind === "Medkit"
+            ? "Hộp máu"
+            : defs[pickup.kind].name + " " + grades[pickup.grade].name) +
+          " · " +
+          Math.floor((pickup.progress / cfg.channelSeconds) * 100) +
+          "%"
+        : msg;
   if (hint.textContent !== status) hint.textContent = status;
   debug.textContent =
     "HP " +
@@ -209,16 +226,16 @@ export function hud(now: number) {
   fan.position.set(s.pos.x, 0.13, s.pos.z);
   fan.rotation.y = Math.atan2(cursor.x - s.pos.x, cursor.z - s.pos.z);
   preview();
-  progress.visible = s.collecting >= 0;
-  if (progress.visible) {
-    progress.position.set(X(s.collecting), 0.16, Z(s.collecting));
-    progress.geometry.setDrawRange(
-      0,
-      6 * Math.floor((100 * s.channel) / cfg.channelSeconds),
-    );
-  }
   s.pickups.forEach((p, i) => {
-    const { icon, ring, halo } = items[i];
+    const { icon, ring, halo, progress } = items[i];
+    progress.visible = p.active && p.progress > 0;
+    if (progress.visible) {
+      progress.position.set(X(p.cell), 0.16, Z(p.cell));
+      progress.geometry.setDrawRange(
+        0,
+        6 * Math.floor((100 * p.progress) / cfg.channelSeconds),
+      );
+    }
     icon.visible = ring.visible = halo.visible = p.active;
     if (!p.active) return;
     const x = X(p.cell),
@@ -235,29 +252,14 @@ export function hud(now: number) {
   });
   s.shots.forEach((p, i) => {
     const { body: m, shadow } = visuals[i];
-    m.visible = p.active;
-    shadow.visible = p.active && p.kind === "Bomb";
-    if (!p.active) return;
-    m.position.set(p.x, 0.65, p.z);
-    m.rotation.y = p.angle;
-    m.scale.setScalar(1);
-    m.material.opacity = 1;
-    if (p.kind === "Bomb") {
-      m.geometry = bomb;
-      m.material.color.setHex(0x251d33);
-      m.position.y = 0.25 + p.height;
-      shadow.position.set(p.ox + p.range * p.dx, 0.12, p.oz + p.range * p.dz);
-      shadow.scale.setScalar((defs.Bomb.radius * p.age) / defs.Bomb.duration);
-    } else if (p.kind === "Explosion") {
-      const k = p.age / defs.Bomb.effect;
-      m.geometry = boom;
-      m.material.color.setHex(0xff7722);
-      m.scale.setScalar(defs.Bomb.radius * Math.sqrt(k));
-      m.position.y = 0.17;
-      m.material.opacity = 1 - k;
-    } else {
-      m.geometry = p.kind === "Bow" ? arrow : pellet;
-      m.material.color.setHex(0xffed83);
-    }
+    m.visible = shadow.visible = p.active && p.kind === "Bomb";
+    if (!m.visible) return;
+    equip(m, "Bomb", 0.72, p.grade);
+    const at = bombPosition(p);
+    if (at) m.position.copy(at);
+    else m.position.set(p.x, 0.25 + p.height, p.z);
+    m.material.rotation = -p.age * 9;
+    shadow.position.set(p.ox + p.range * p.dx, 0.12, p.oz + p.range * p.dz);
+    shadow.scale.setScalar((defs.Bomb.radius * p.age) / defs.Bomb.duration);
   });
 }

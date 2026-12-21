@@ -162,7 +162,7 @@ function target(index: number) {
   let nearest: Point | undefined;
   let range = kind ? reach(kind, s.slots[index]?.grade) : 0;
   if (kind)
-    for (const b of s.bots) {
+    for (const b of [...s.bots, ...s.bosses]) {
       const d = dist(b, s.pos);
       if (
         b.hp > 0 &&
@@ -237,7 +237,9 @@ export function touchHud() {
   el("life").querySelector("i")!.style.width = s.hp + "%";
   if (performance.now() >= until)
     el("notice").textContent =
-      s.collecting >= 0 ? document.getElementById("hint")!.textContent : "";
+      s.collecting.length > 0
+        ? document.getElementById("hint")!.textContent
+        : "";
   el("heal").querySelector("span")!.textContent = String(s.medkits);
   el("roll").querySelector("em")!.textContent = wet
     ? "🔒"
