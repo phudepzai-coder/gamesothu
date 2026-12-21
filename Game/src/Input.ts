@@ -1,5 +1,5 @@
 import { use } from "./Weapon";
-import { snap } from "./PickupChannel";
+import { snap, heal } from "./PickupChannel";
 import { spawn, kinds } from "./WeaponSpawner";
 import { hurt } from "./Projectiles";
 import { point, clear } from "./Pathfinding";
@@ -36,7 +36,10 @@ export function bind(canvas: HTMLCanvasElement) {
   };
   canvas.onpointerdown = (e) => {
     mouse = e;
-    if (e.button !== 2) return;
+    if (e.pointerType === "touch") {
+      state.locked = true;
+      if (state.stick.x || state.stick.z) return;
+    } else if (e.button !== 2) return;
     const p = aim(e);
     if (p) {
       const hit = ray.ray.intersectPlane(
@@ -69,6 +72,7 @@ export function bind(canvas: HTMLCanvasElement) {
       state.testing = !state.testing;
       state.targets = [];
     }
+    if (e.code === "KeyH" && !state.testing) heal();
     if (state.testing) {
       const kind =
         e.code === "Digit4"
@@ -95,7 +99,7 @@ export function bind(canvas: HTMLCanvasElement) {
   };
   canvas.onpointermove = (e) => {
     mouse = e;
-    if (!state.locked && e.buttons === 1) {
+    if (e.pointerType !== "touch" && !state.locked && e.buttons === 1) {
       focus.x -= e.movementX * 0.02;
       focus.z -= e.movementY * 0.025;
     }

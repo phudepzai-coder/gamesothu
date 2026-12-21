@@ -38,6 +38,7 @@ export const state = {
   hp: 100,
   reveal: 0,
   medkitsUsed: 0,
+  medkits: 0,
   held: null as Kind | null,
   bots: [] as Bot[],
   grace: 0,
@@ -79,4 +80,5 @@ export const state = {
   dash: null as null | { origin: Point; end: Point; elapsed: number },
   angle: 0,
   locked: true,
+  stick: { x: 0, z: 0 },
 };

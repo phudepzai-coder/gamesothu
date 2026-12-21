@@ -155,8 +155,8 @@ export function hud(now: number) {
     Math.ceil(s.nextSpawn) +
     "s\n" +
     timers.join("    ") +
-    " · Hộp máu đã dùng " +
-    s.medkitsUsed +
+    " · H · Hộp máu trong túi " +
+    s.medkits +
     "/" +
     cfg.medkitLimit;
   fan.visible = s.slots.some((w) => w?.kind === "Shotgun" && !w.remaining);

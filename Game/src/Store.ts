@@ -75,8 +75,8 @@ export function mountStore(
     open(
       "Vật phẩm trong trận",
       inventory +
-        "<br><br>Hộp máu đã dùng · " +
-        state.medkitsUsed +
+        "<br><br>Hộp máu trong túi · " +
+        state.medkits +
         "/" +
         cfg.medkitLimit +
         "<br>Nhặt vũ khí và hộp máu trên đảo.",

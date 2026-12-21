@@ -1,3 +1,4 @@
+import { touchHud, resetTouch } from "./Mobile";
 import { inLobby } from "./Lobby";
 import { updateBush } from "./Bush";
 import { villagers } from "./Villagers";
@@ -83,7 +84,13 @@ for (let i = 0; i < WIDTH * HEIGHT; i++) {
 }
 map.canvas.onclick = (e) => {
   s.locked = false;
-  focus.x = (e.offsetX / map.canvas.clientWidth) * WIDTH;
+  const visibleWidth = Math.min(
+    WIDTH,
+    (HEIGHT * map.canvas.clientWidth) / map.canvas.clientHeight,
+  );
+  focus.x =
+    (e.offsetX / map.canvas.clientWidth) * visibleWidth +
+    ((WIDTH - visibleWidth) * s.pos.x) / WIDTH;
   focus.z = (e.offsetY / map.canvas.clientHeight) * HEIGHT;
 };
 const base = map.getImageData(0, 0, 360, 180);
@@ -94,6 +101,7 @@ let last = performance.now(),
   frames = 0;
 function frame(now: number) {
   if (inLobby) {
+    resetTouch();
     lastFrame = last = since = now;
     frames = 0;
     requestAnimationFrame(frame);
@@ -105,17 +113,16 @@ function frame(now: number) {
   accumulator += Math.max(0, Math.min(0.5, (now - lastFrame) / 1000));
   lastFrame = now;
   while (accumulator >= step) {
-    const before = { ...s.pos };
     move(step);
     tickSpawner(step);
     for (const slot of s.slots)
       if (slot)
         slot.remaining =
           slot.remaining <= step + 1e-8 ? 0 : slot.remaining - step;
-    const hpBefore = s.hp;
+
     advance(step);
     villagers(step);
-    channel(step, dist(before, s.pos) > 0 || s.hp < hpBefore);
+    channel(step);
     accumulator -= step;
   }
   follow(dt);
@@ -155,7 +162,10 @@ function frame(now: number) {
   updateAim();
   updateBush();
   hud(now);
+  touchHud();
   renderer.render(scene, camera);
+  if (document.documentElement.classList.contains("touch"))
+    map.canvas.style.objectPosition = (x / WIDTH) * 100 + "% center";
   map.putImageData(base, 0, 0);
   drawPickups(map);
   if (storm) {

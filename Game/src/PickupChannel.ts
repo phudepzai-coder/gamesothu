@@ -1,12 +1,22 @@
 import { hero } from "../characters.json";
 import { state as s, type Item } from "./GameState";
-import { point, dist, id, type Point } from "./Pathfinding";
+import { clear, point, dist, id, type Point } from "./Pathfinding";
 import cfg from "../weapons.json";
+// Hộp máu nằm trong túi cho đến khi người chơi chủ động dùng.
+export function heal() {
+  if (s.hp >= 100) return "Máu đã đầy";
+  if (!s.medkits) return "Chưa có hộp máu";
+  const amount = Math.min(100 - s.hp, cfg.heal);
+  s.hp = Math.min(100, s.hp + cfg.heal);
+  s.medkits--;
+  s.medkitsUsed++;
+  return "+" + Math.round(amount) + " HP";
+}
 export function blocked(kind: Item) {
   if (kind === "Medkit") {
-    if (s.medkitsUsed >= cfg.medkitLimit)
+    if (s.medkitsUsed + s.medkits >= cfg.medkitLimit)
       return "Đã dùng hết lượt nhặt hộp máu";
-    return s.hp >= 100 ? "Máu đã đầy" : "";
+    return "";
   }
   return s.slots.some((w) => w?.kind === kind)
     ? "Đã có " + cfg.types[kind].name
@@ -19,16 +29,22 @@ export function resetChannel() {
 export function snap(p: Point) {
   return s.pickups.some((q) => q.active && q.cell === id(p)) ? point(id(p)) : p;
 }
-export function channel(dt: number, moved: boolean) {
-  const p = s.pickups.find((q) => q.active && q.cell === id(s.pos));
-  if (
-    !p ||
-    blocked(p.kind) ||
-    moved ||
-    s.dash ||
-    s.path.length ||
-    dist(point(p.cell), s.pos) > 1e-7
-  ) {
+export function channel(dt: number) {
+  // Chạm một lần là đủ. Không đổi mục tiêu khi đang nhặt và bị đẩy lùi.
+  let p = s.pickups.find((q) => q.active && q.cell === s.collecting);
+  if (!p) {
+    let radius = 0.83;
+    for (const q of s.pickups) {
+      if (!q.active || blocked(q.kind)) continue;
+      const center = point(q.cell),
+        d = dist(center, s.pos);
+      if (d <= radius && clear(s.pos, center)) {
+        p = q;
+        radius = d;
+      }
+    }
+  }
+  if (!p || blocked(p.kind)) {
     resetChannel();
     return;
   }
@@ -42,8 +58,7 @@ export function channel(dt: number, moved: boolean) {
   p.active = false;
   p.timer = cfg.houseSeconds;
   if (p.kind === "Medkit") {
-    s.medkitsUsed++;
-    s.hp = Math.min(100, s.hp + cfg.heal);
+    s.medkits++;
     resetChannel();
     return;
   }

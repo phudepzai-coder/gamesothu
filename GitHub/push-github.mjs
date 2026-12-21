@@ -71,6 +71,7 @@ function publish() {
     "Game/test-weapons.mjs",
     "Images/.gitignore",
     "Images/Lobby.jpg",
+    "Images/Mobile.jpg",
     "Images/Modes.jpg",
     "Images/Store.jpg",
     "GitHub/Push GitHub.cmd",

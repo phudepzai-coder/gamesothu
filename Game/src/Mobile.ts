@@ -1,0 +1,242 @@
+import { state as s } from "./GameState";
+import { cursor } from "./Input";
+import { dash } from "./Skill";
+import { use } from "./Weapon";
+import { hidden } from "./Visibility";
+import { clear, dist, type Point } from "./Pathfinding";
+import { heal } from "./PickupChannel";
+import cfg from "../weapons.json";
+
+const mobile = document.createElement("div");
+mobile.id = "mobile";
+mobile.innerHTML = `
+<style>
+html.touch,html.touch body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+.touch body>canvas{width:100vw!important;height:100dvh!important}
+#mobile{display:none}
+.touch #mobile{display:block;position:fixed;inset:0;z-index:4;pointer-events:none;--u:clamp(45px,min(17.5dvh,8.35vw),95px);font:600 11px system-ui;user-select:none}
+.touch body>canvas,.touch #mobile,.touch #map{touch-action:none;-webkit-touch-callout:none}
+.touch #mobile button,.touch #stick{touch-action:none;pointer-events:auto;position:absolute;border-radius:50%;box-shadow:0 2px 5px #07171975,inset 0 0 0 3px #fff2;box-sizing:border-box;border:2px solid #ffefbbbd;background:radial-gradient(#31515bd4,#0a2129d6);color:white;text-shadow:0 1px 3px #000;font:700 11px system-ui;padding:0}
+.touch #mobile button{width:var(--u);height:var(--u);display:grid;place-content:center;justify-items:center}
+.touch #mobile button:active{border-color:white;background:#197e76}
+#stick{bottom:max(7vh,env(safe-area-inset-bottom));left:max(6vw,env(safe-area-inset-left));width:calc(2.04 * var(--u));height:calc(2.04 * var(--u));display:grid;place-items:center;opacity:.83}
+#stick i{display:block;width:44%;aspect-ratio:1;border-radius:50%;background:radial-gradient(at 40% 20%,#bfe5db,#578880 60%,#294853);box-shadow:0 3px 6px #0009;border:2px solid #fff9}
+ #stick i::before,#stick i::after{position:absolute;top:37%;color:#eee9;font-size:14px}#stick{font-size:14px}#stick::before{content:"▲";position:absolute;top:4%}
+#stick::after{content:"▼";position:absolute;bottom:4%}
+
+#pad{position:absolute;right:max(3vw,env(safe-area-inset-right));bottom:max(1.5vh,env(safe-area-inset-bottom));width:calc(3.45 * var(--u));height:calc(3.25 * var(--u))}
+#pad button{transform:translate(50%,50%)}
+.touch #mobile #roll{right:26%;bottom:34%;width:calc(1.41 * var(--u));height:calc(1.41 * var(--u));border:3px solid #ffe7a9;background:radial-gradient(#b45a24f0,#412519ef 70%);box-shadow:0 0 0 2px #ed9439,0 0 13px #ffb429,inset 0 0 10px #ffc364;font-size:clamp(12px,3.4vh,18px)}
+#roll svg{width:calc(.79 * var(--u));height:calc(.66 * var(--u));filter:drop-shadow(0 2px 2px #402010)}
+#mobile i.icon{width:calc(var(--u)*.55);height:calc(var(--u)*.55);background:center/contain no-repeat;font:normal 22px/1 system-ui}
+#mobile button em{position:absolute;font:800 18px system-ui;inset:0;border-radius:50%;background:#001520aa;display:grid;place-items:center}
+#mobile em:empty{display:none}
+
+#fire0{right:81%;bottom:31%}#fire1{right:55%;bottom:71%}#fire2{right:13%;bottom:83%}
+#pad button[data-slot]::before,#heal span{content:attr(data-slot);position:absolute;left:-5%;top:-5%;width:34%;aspect-ratio:1;display:grid;place-items:center;border:1.5px solid #fff9d9;border-radius:50%;background:#203f41;font-size:clamp(11px,3.4vh,17px)}
+.touch #mobile #heal{right:55%;bottom:14%;width:max(42px,calc(.69 * var(--u)));height:max(42px,calc(.69 * var(--u)));border-color:#cef6c4;background:#214b36eb}
+#heal span{width:42%;background:#84281d;top:-8%;left:auto;right:-9%}
+#mobile #heal i{width:72%;height:72%;position:absolute;top:14%;left:14%}
+#pad button[data-kind="-"] i{color:#fff9;font-size:26px}
+#life{position:absolute;top:max(9px,env(safe-area-inset-top));left:calc(max(5vw,env(safe-area-inset-left)) + var(--u)*1.9);text-align:center;background:#10292ad9;border:1px solid #ffc879;padding:4px 9px;border-radius:14px;min-width:15vw;font-size:11px}
+#life div{margin-top:3px;height:6px;background:#441318;border-radius:6px;overflow:hidden}
+#life div i{display:block;height:100%;background:linear-gradient(#ff9979,#f03b3b)}
+#notice{position:absolute;top:31%;left:50%;transform:translateX(-50%);padding:5px 10px;background:#122927e6;border-radius:15px;text-align:center}
+#notice:empty{display:none}
+.touch aside,.touch #gear,.touch #combat,.touch output,.touch footer{display:none}
+.touch section{left:max(5vw,env(safe-area-inset-left));top:max(9px,env(safe-area-inset-top));bottom:auto;right:auto;padding:3px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px #34515d,0 2px 8px #142322}
+.touch #map{width:clamp(74px,min(29dvh,13vw),145px);aspect-ratio:1;object-fit:cover;border-radius:50%}
+.touch #back{top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));left:auto;bottom:auto;transform:none;z-index:6;margin:0;padding:9px 13px;font-size:17px}
+#aimDot{position:absolute;width:14px;height:14px;border:2px solid #ffdc75;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 4px #000}
+@media(orientation:landscape){.touch #mobile #life{left:calc(max(5vw,env(safe-area-inset-left)) + clamp(74px,min(29dvh,13vw),145px) + 16px)}}
+@media(orientation:portrait){.touch #mobile{--u:clamp(42px,12vw,62px)}#stick{left:3vw}#pad{right:3vw;bottom:4vh}#life{left:50%;transform:translateX(-50%)}}
+</style>
+<div id="life"><span></span><div><i></i></div></div><div id="notice"></div>
+<div id="stick" aria-label="Di chuyển"><i></i></div>
+<div id="pad">
+<button id="roll" aria-label="Kỹ năng lướt"><svg viewBox="0 0 56 44" fill="#ffedb4"><path d="M3 14L24 14L18 21H1ZM8 26H19L14 32H4ZM22 3L53 21L16 42L29 22Z"/></svg>Lướt<em></em></button>
+<button id="heal" aria-label="Hồi máu nhanh"><i class="icon" style="background-image:var(--Medkit)"></i><span></span></button>
+${[1, 2, 3].map((n) => '<button data-slot="' + n + '" aria-label="Vũ khí ' + n + '" id="fire' + (n - 1) + '"><i class="icon"></i><span>' + n + "</span><em></em></button>").join("")}
+</div><div id="aimDot" hidden></div>`;
+document.body.append(mobile);
+const el = (id: string) => mobile.querySelector<HTMLElement>("#" + id)!;
+const stick = el("stick"),
+  knob = stick.firstElementChild as HTMLElement,
+  dot = el("aimDot");
+let left = -1,
+  right = -1,
+  action = -1,
+  startX = 0,
+  startY = 0,
+  aim: Point | null = null,
+  until = 0;
+let enabled = false;
+const coarse = matchMedia("(pointer:coarse)");
+function detect(touch = false) {
+  enabled =
+    touch ||
+    coarse.matches ||
+    (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) &&
+      navigator.maxTouchPoints > 0);
+  document.documentElement.classList.toggle("touch", enabled);
+  const menu = document.getElementById("back");
+  if (menu) {
+    menu.textContent = enabled ? "☰" : "Menu · Esc";
+    menu.setAttribute("aria-label", "Menu");
+  }
+}
+queueMicrotask(() => detect());
+coarse.addEventListener("change", () => detect());
+window.addEventListener(
+  "pointerdown",
+  (e) => {
+    if (!enabled && e.pointerType === "touch") detect(true);
+  },
+  true,
+);
+function stop() {
+  left = -1;
+  s.stick.x = s.stick.z = 0;
+  knob.style.transform = "";
+}
+function cancel() {
+  right = -1;
+  aim = null;
+  dot.hidden = true;
+}
+export function resetTouch() {
+  if (left !== -1) stop();
+  if (right !== -1) cancel();
+}
+window.addEventListener("blur", resetTouch);
+window.addEventListener("resize", resetTouch);
+function steer(e: PointerEvent) {
+  if (e.pointerId !== left) return;
+  const box = stick.getBoundingClientRect(),
+    x = e.clientX - box.left - box.width / 2,
+    z = e.clientY - box.top - box.height / 2;
+  const radius = box.width * 0.34,
+    k = Math.max(radius, Math.hypot(x, z));
+  s.stick.x = x / k;
+  s.stick.z = z / k;
+  if (Math.hypot(x, z) < radius * 0.12) s.stick.x = s.stick.z = 0;
+  knob.style.transform =
+    "translate(" + s.stick.x * radius + "px," + s.stick.z * radius + "px)";
+}
+stick.onpointerdown = (e) => {
+  if (left !== -1) return;
+  left = e.pointerId;
+  stick.setPointerCapture(left);
+  s.path = [];
+  s.locked = true;
+  steer(e);
+};
+stick.onpointermove = steer;
+stick.onlostpointercapture = (e) => {
+  if (e.pointerId === left) stop();
+};
+function say(text: string) {
+  until = performance.now() + 1550;
+  el("notice").textContent = text;
+}
+function active() {
+  return s.slots.findIndex((w) => w?.kind === s.held);
+}
+// Chạm nhanh tự ngắm kẻ địch gần nhất. Kéo để chọn hướng và tầm ném.
+function target(index: number) {
+  const kind = s.slots[index]?.kind;
+  let nearest: Point | undefined;
+  let range = kind ? cfg.types[kind].range : 0;
+  if (kind)
+    for (const b of s.bots) {
+      const d = dist(b, s.pos);
+      if (
+        b.hp > 0 &&
+        d <= range &&
+        !hidden(b, b.reveal, s.pos) &&
+        clear(s.pos, b)
+      ) {
+        nearest = b;
+        range = d;
+      }
+    }
+  if (nearest) return nearest;
+  const moving = !!(s.stick.x || s.stick.z);
+  const a = moving ? Math.atan2(s.stick.x, s.stick.z) : s.angle;
+  return { x: s.pos.x + Math.sin(a) * 12, z: s.pos.z + Math.cos(a) * 12 };
+}
+function drag(e: PointerEvent) {
+  if (e.pointerId !== right) return;
+  const dx = e.clientX - startX,
+    dz = e.clientY - startY;
+  if (Math.hypot(dx, dz) < 9) {
+    aim = null;
+    dot.hidden = true;
+    return;
+  }
+  const scale = 6 / el("roll").offsetWidth;
+  aim = { x: s.pos.x + dx * scale, z: s.pos.z + dz * scale };
+  dot.hidden = false;
+  dot.style.left = e.clientX + "px";
+  dot.style.top = e.clientY + "px";
+}
+for (const [i, key] of ["fire0", "fire1", "fire2", "roll"].entries()) {
+  const btn = el(key);
+  btn.onpointerdown = (e) => {
+    if (right !== -1) return;
+    right = e.pointerId;
+    btn.setPointerCapture(right);
+    startX = e.clientX;
+    startY = e.clientY;
+    action = i;
+  };
+  btn.onpointermove = drag;
+  btn.onpointerup = (e) => {
+    if (e.pointerId !== right) return;
+    drag(e);
+    const p = aim ?? target(action);
+    if (action === 3) dash(p);
+    else if (s.slots[action]) use(action, p);
+    else say("Chạm vũ khí trên đảo để nhặt");
+    cancel();
+  };
+  btn.onlostpointercapture = (e) => {
+    if (e.pointerId === right) cancel();
+  };
+}
+el("heal").onclick = () => say(heal());
+export function touchHud() {
+  if (!enabled) return;
+  const p = aim ?? target(active());
+  cursor.x = p.x;
+  cursor.z = p.z;
+  el("life").querySelector("span")!.textContent =
+    Math.ceil(s.hp) +
+    " HP · " +
+    (1 + s.bots.filter((b) => b.hp > 0).length) +
+    " người";
+  el("life").querySelector("i")!.style.width = s.hp + "%";
+  if (performance.now() >= until)
+    el("notice").textContent =
+      s.collecting >= 0 ? document.getElementById("hint")!.textContent : "";
+  el("heal").querySelector("span")!.textContent = String(s.medkits);
+  el("roll").querySelector("em")!.textContent =
+    s.cooldown > 0 ? String(Math.ceil(s.cooldown)) : "";
+  for (let i = 0; i < 3; i++) {
+    const slot = s.slots[i],
+      btn = el("fire" + i);
+    const icon = btn.querySelector("i")!;
+    if (btn.dataset.kind !== (slot?.kind ?? "-")) {
+      btn.dataset.kind = slot?.kind ?? "-";
+      icon.style.backgroundImage = slot ? "var(--" + slot.kind + ")" : "none";
+      icon.textContent = slot ? "" : "+";
+
+      btn.querySelector("span")!.textContent = slot
+        ? cfg.types[slot.kind].name
+        : "";
+    }
+    btn.querySelector("em")!.textContent = slot?.remaining
+      ? slot.remaining.toFixed(1)
+      : "";
+  }
+}

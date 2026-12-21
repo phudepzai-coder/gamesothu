@@ -7,7 +7,7 @@ try {
     { tile, doors } = await load("MapLoader"),
     { point } = await load("Pathfinding");
   const { tickSpawner, spawn } = await load("WeaponSpawner"),
-    { channel } = await load("PickupChannel"),
+    { channel, heal } = await load("PickupChannel"),
     { advance, hurt } = await load("Projectiles"),
     { use } = await load("Weapon");
   function ticks(n, f) {
@@ -43,6 +43,9 @@ try {
   ticks(51, channel);
   assert(s.channel > 0);
   ticks(1, channel);
+  assert.equal(s.hp, 29);
+  assert.equal(s.medkits, 1);
+  heal();
   assert.equal(s.hp, 79);
   assert.equal(s.held, "Bow");
   const inside = list().find((p) => p.source === "house");
@@ -52,6 +55,13 @@ try {
   assert(s.channel > 0);
   ticks(1, channel);
   assert(!inside.active);
+  assert.equal(s.medkits, 1);
+  s.hp = 100;
+  heal();
+  assert.equal(s.medkits, 1);
+  s.hp = 79;
+  heal();
+  assert.equal(s.hp, 100);
   assert.equal(s.medkitsUsed, 2);
   s.hp = 36;
   const third = spawn("Medkit");
@@ -66,15 +76,16 @@ try {
   for (const kind of ["Bomb", "Shotgun", "Bow"]) {
     const p = spawn(kind);
     s.pos = point(p.cell);
-    ticks(35, channel);
+    s.pos.x += 0.36;
+    s.path = [{ x: s.pos.x + 2, z: s.pos.z }];
+    ticks(20, channel);
+    const progress = s.channel;
+    assert(progress > 0);
     hurt(1);
-    assert.equal(s.channel, 0);
-    ticks(35, channel);
-    s.pos.x += 0.01;
-    channel(1 / 60, true);
-    assert.equal(s.channel, 0);
-    s.pos = point(p.cell);
-    ticks(51, channel);
+    assert.equal(s.channel, progress);
+    s.pos.x += 1.3;
+    ticks(31, channel);
+    s.path = [];
     assert(p.active);
     ticks(1, channel);
     assert(!p.active);

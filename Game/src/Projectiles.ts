@@ -1,6 +1,6 @@
 import { state as s, type Kind, type Shot, type Target } from "./GameState";
 import { clear, dist, type Point } from "./Pathfinding";
-import { resetChannel } from "./PickupChannel";
+
 import cfg from "../weapons.json";
 const defs = cfg.types;
 // Dùng lại bản ghi cho đạn và hiệu ứng, kể cả khi bom chuyển sang nổ.
@@ -27,7 +27,6 @@ export function launch(
 }
 export function hurt(damage: number) {
   s.hp = Math.max(0, s.hp - damage);
-  resetChannel();
 }
 function hit(t: Target | null, origin: Point, damage: number, push: number) {
   if (t) t.hp = Math.max(0, t.hp - damage);
