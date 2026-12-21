@@ -1,3 +1,4 @@
+import { enterFullscreen, mustRotate } from "./Screen";
 import { mountStore } from "./Store";
 import wallet from "./wallet.png?inline";
 import { mountFox } from "./LobbyFox";
@@ -136,6 +137,8 @@ function option(text: string, fn: () => void, disabled = false) {
   panel.insertBefore(b, panel.lastChild);
 }
 function play() {
+  if (mustRotate()) return;
+  enterFullscreen();
   started = true;
   inLobby = false;
   root.hidden = true;

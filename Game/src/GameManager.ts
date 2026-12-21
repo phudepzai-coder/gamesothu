@@ -1,3 +1,4 @@
+import { mustRotate } from "./Screen";
 import { touchHud, resetTouch } from "./Mobile";
 import { inLobby } from "./Lobby";
 import { updateBush } from "./Bush";
@@ -100,7 +101,7 @@ let last = performance.now(),
   since = last,
   frames = 0;
 function frame(now: number) {
-  if (inLobby) {
+  if (inLobby || mustRotate()) {
     resetTouch();
     lastFrame = last = since = now;
     frames = 0;

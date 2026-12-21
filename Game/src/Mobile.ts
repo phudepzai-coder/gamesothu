@@ -1,3 +1,4 @@
+import { syncOrientation } from "./Screen";
 import { state as s } from "./GameState";
 import { cursor } from "./Input";
 import { dash } from "./Skill";
@@ -79,6 +80,7 @@ function detect(touch = false) {
     (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) &&
       navigator.maxTouchPoints > 0);
   document.documentElement.classList.toggle("touch", enabled);
+  syncOrientation();
   const menu = document.getElementById("back");
   if (menu) {
     menu.textContent = enabled ? "☰" : "Menu · Esc";
