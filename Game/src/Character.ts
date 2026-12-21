@@ -1,0 +1,166 @@
+import * as T from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { state as s } from "./GameState";
+import { scene } from "./MapRenderer";
+import { footEffects } from "./FootEffects";
+import portrait from "./fox.png?inline";
+import { hero as config } from "../characters.json";
+
+const card = document.querySelector("aside")!;
+card.style.paddingLeft = "89px";
+const icon = document.createElement("img");
+icon.src = portrait;
+icon.style.cssText =
+  "position:absolute;left:12px;top:18px;width:62px;height:62px;object-fit:cover;object-position:50% 5%;border-radius:50%;border:2px solid #efb469";
+card.append(icon);
+const passive = document.createElement("small");
+passive.textContent =
+  config.name +
+  " · Nhặt đồ +" +
+  Math.round((config.pickupSpeed - 1) * 100) +
+  "%";
+passive.style.color = "#ffcf87";
+card.append(passive);
+
+export const hero = new T.Group();
+function joint(parent: T.Group, x: number, y: number, z: number) {
+  const g = new T.Group();
+  parent.add(g);
+  g.position.set(x, y, z);
+  return g;
+}
+const coat = 0xec7626,
+  cream = 0xffe5ba,
+  black = 0x271911,
+  brown = 0x753c20,
+  teal = 0x158570;
+const parts = new Map<T.Group, T.BufferGeometry[]>();
+function shape(
+  parent: T.Group,
+  c: number,
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  d: number,
+  rz = 0,
+  rx = 0,
+  tip = false,
+) {
+  const geo = tip
+    ? new T.ConeGeometry(1, 2, 12)
+    : new T.SphereGeometry(1, 16, 12);
+  geo.scale(w, h, d).rotateZ(rz).rotateX(rx).translate(x, y, z);
+  const count = geo.attributes.position.count,
+    colors = new Float32Array(count * 3),
+    color = new T.Color(c);
+  for (let i = 0; i < count; i++) color.toArray(colors, i * 3);
+  geo.setAttribute("color", new T.BufferAttribute(colors, 3));
+  if (!parts.has(parent)) parts.set(parent, []);
+  parts.get(parent)!.push(geo);
+}
+const body = joint(hero, 0, 0.46, 0),
+  head = joint(body, 0, 0.86, 0.055),
+  tail = joint(body, 0, 0.09, -0.2);
+shape(body, coat, 0, 0.24, 0, 0.336, 0.453, 0.3);
+shape(body, cream, 0, 0.21, 0.142, 0.257, 0.35, 0.19);
+shape(body, teal, 0, 0.49, 0.045, 0.39, 0.122, 0.372);
+shape(body, 0x24a48a, 0, 0.36, 0.339, 0.246, 0.154, 0.055, Math.PI, 0, true);
+shape(head, coat, 0, 0, 0, 0.57, 0.484, 0.477);
+shape(head, cream, 0, -0.174, 0.19, 0.5, 0.228, 0.333);
+const arms: T.Group[] = [],
+  legs: T.Group[] = [];
+for (const a of [-1, 1]) {
+  const ear = joint(head, a * 0.377, 0.36, -0.04);
+  ear.rotation.z = -a * 0.41;
+  shape(ear, coat, 0, 0, 0, 0.22, 0.34, 0.161, 0, 0, true);
+  shape(ear, brown, 0, 0.25, 0, 0.065, 0.103, 0.052, 0, 0, true);
+  shape(ear, 0xffbc92, 0, -0.023, 0.076, 0.143, 0.23, 0.092, 0, 0, true);
+  shape(head, cream, a * 0.286, -0.158, 0.288, 0.257, 0.123, 0.141, a * 0.2);
+  shape(head, black, a * 0.206, 0.048, 0.438, 0.102, 0.139, 0.052);
+  shape(head, 0xffffff, a * 0.181, 0.106, 0.486, 0.031, 0.034, 0.014);
+  shape(head, brown, a * 0.216, 0.217, 0.39, 0.083, 0.021, 0.021, -a * 0.14);
+  shape(head, brown, a * 0.065, -0.206, 0.515, 0.073, 0.012, 0.014, a * 0.24);
+  const leg = joint(body, a * 0.166, -0.08, 0);
+  legs.push(leg);
+  shape(leg, coat, 0, -0.123, 0, 0.136, 0.201, 0.135);
+  shape(leg, brown, 0, -0.278, 0.044, 0.142, 0.108, 0.208);
+  shape(leg, 0xb47642, 0, -0.218, 0, 0.149, 0.048, 0.14);
+  const arm = joint(body, a * 0.282, 0.39, 0);
+  arms.push(arm);
+  shape(arm, coat, a * 0.082, -0.145, 0, 0.105, 0.224, 0.106, a * 0.42);
+  shape(arm, brown, a * 0.138, -0.325, 0.038, 0.115, 0.127, 0.125);
+  shape(arm, 0xb17242, a * 0.138, -0.266, 0.028, 0.128, 0.046, 0.128);
+}
+export const paw = arms[1];
+shape(head, black, 0, -0.127, 0.542, 0.082, 0.055, 0.051);
+shape(tail, coat, 0, 0.174, -0.373, 0.25, 0.264, 0.491, 0, 0.45);
+shape(tail, cream, 0, 0.426, -0.75, 0.204, 0.319, 0.209, 0, -0.89, true);
+// Ghép hình theo khớp để đầu, đuôi và bốn chi cử động độc lập.
+const material = new T.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.85,
+});
+for (const [parent, geos] of parts) {
+  const m = new T.Mesh(mergeGeometries(geos), material);
+  m.castShadow = true;
+  parent.add(m);
+}
+export const ring = new T.Mesh(
+  new T.RingGeometry(0.558, 0.594, 56).rotateX(-Math.PI / 2),
+  new T.MeshBasicMaterial({ color: 0x6cffe2 }),
+);
+hero.add(ring);
+ring.position.y = 0.125;
+let phase = 0,
+  run = 0,
+  lean = 0,
+  previous = s.pos,
+  step = 0;
+export function animateFox(dt: number, time: number) {
+  const dx = s.pos.x - previous.x,
+    dz = s.pos.z - previous.z,
+    d = Math.hypot(dx, dz);
+  const dash = !!s.dash;
+  const walk = !dash && d < 0.5 && (s.path.length > 0 || d > 0);
+  run += ((walk ? 1 : 0) - run) * (1 - Math.exp(-dt * 17));
+  lean += ((dash ? 1 : 0) - lean) * (1 - Math.exp(-dt * 25));
+  // Chu kỳ chân dựa trên quãng đường, tự chậm lại khi lội nước.
+  if (walk) phase += (d * Math.PI) / 0.68;
+  const stride = Math.sin(phase) * run;
+  const lift = Math.abs(stride) * 0.066;
+  body.position.y = 0.46 + lift + lean * 0.095 + 0.009 * Math.sin(time * 3);
+  body.rotation.x = 0.145 * run + 0.55 * lean;
+  body.rotation.z = 0.06 * stride;
+  head.rotation.x = -0.56 - 0.105 * run - 0.32 * lean;
+  head.rotation.y = 0.046 * Math.sin(time * 2);
+  tail.rotation.y =
+    -1.07 +
+    0.78 * lean +
+    0.25 * run +
+    0.16 * Math.sin(time * 3) +
+    stride * 0.27;
+  tail.rotation.x = 0.12 * Math.sin(time * 4) + lift * 2 - 0.18 * lean;
+  for (let i = 0; i < 2; i++) {
+    const side = i ? 1 : -1;
+    const swing = side * stride;
+    legs[i].rotation.x = swing * 0.78 + lean * 0.58;
+    legs[i].position.y =
+      -0.08 + Math.max(0, side * Math.cos(phase)) * 0.12 * run - lift * 0.6;
+    arms[i].rotation.x =
+      (i && s.held ? -0.86 - swing * 0.2 : -swing * 0.68) + lean * 0.68;
+  }
+  const next = Math.floor(phase / Math.PI);
+  footEffects(
+    dt,
+    hero.position,
+    previous,
+    s.angle,
+    dash,
+    walk && step !== next,
+    next % 2 ? 1 : -1,
+  );
+  step = next;
+  previous = s.pos;
+}

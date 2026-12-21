@@ -1,0 +1,65 @@
+{
+  "spawnSeconds": 4,
+  "limit": 65,
+  "channelSeconds": 1.5,
+  "poolSize": 128,
+  "targetRadius": 0.33,
+  "rarities": {
+    "common": {
+      "weight": 55,
+      "color": "#ecffff"
+    },
+    "rare": {
+      "weight": 28,
+      "color": "#47cbff"
+    },
+    "epic": {
+      "weight": 13,
+      "color": "#d58aff"
+    },
+    "legendary": {
+      "weight": 12,
+      "color": "#ffb129"
+    }
+  },
+  "types": {
+    "Bomb": {
+      "name": "Bom",
+      "damage": 60,
+      "range": 6,
+      "cooldown": 4,
+      "push": 1.2,
+      "duration": 0.8,
+      "radius": 2.5,
+      "height": 3,
+      "effect": 0.36,
+      "falloff": 0.8,
+      "rarity": "legendary"
+    },
+    "Shotgun": {
+      "name": "Shotgun",
+      "damage": 12,
+      "range": 7,
+      "cooldown": 1.5,
+      "speed": 19,
+      "radius": 0.065,
+      "pellets": 7,
+      "arc": 45,
+      "falloff": 0.75,
+      "rarity": "epic"
+    },
+    "Bow": {
+      "name": "Cung",
+      "damage": 26,
+      "range": 12,
+      "cooldown": 1,
+      "speed": 22,
+      "radius": 0.06,
+      "rarity": "rare"
+    }
+  },
+  "initial": 45,
+  "houseSeconds": 30,
+  "medkitLimit": 2,
+  "heal": 50
+}

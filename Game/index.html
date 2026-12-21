@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="vi">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Đảo Bình Minh • Arena</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #103533;
+      color: #fff9de;
+      font: 14px system-ui;
+      user-select: none;
+    }
+    body > canvas {
+      display: block;
+      cursor: crosshair;
+    }
+    aside,
+    footer,
+    section {
+      position: fixed;
+      background: #0c2427ee;
+      border: 1px solid #dfbc72;
+      box-shadow: 0 4px 16px #071c2840;
+      border-radius: 10px;
+      pointer-events: none;
+    }
+    aside {
+      top: 18px;
+      left: 20px;
+      padding: 12px 18px;
+    }
+    strong {
+      font: bold 21px Georgia;
+      color: #ffda87;
+    }
+    small {
+      display: block;
+      color: #a7dbcd;
+      letter-spacing: 2px;
+      font-size: 10px;
+      margin-top: 5px;
+    }
+    section {
+      bottom: 18px;
+      right: 20px;
+      padding: 7px;
+    }
+    #map {
+      display: block;
+      border-radius: 5px;
+      width: clamp(150px, 17vw, 270px);
+    }
+    footer {
+      bottom: 18px;
+      left: 20px;
+      padding: 14px;
+    }
+    b {
+      color: #ffdb92;
+      margin: 0 5px 0 10px;
+    }
+    output {
+      position: fixed;
+      right: 20px;
+      top: 18px;
+      background: #102629dd;
+      border-radius: 6px;
+      padding: 9px 12px;
+      font: 12px monospace;
+      pointer-events: none;
+    }
+    @media (max-width: 930px) {
+      footer {
+        max-width: 45%;
+        line-height: 2;
+      }
+      output {
+        top: 105px;
+        left: 20px;
+        right: auto;
+      }
+    }
+    section #map {
+      pointer-events: auto;
+      cursor: crosshair;
+    }
+    #gear,
+    #combat {
+      position: fixed;
+      pointer-events: none;
+      font: 12px system-ui;
+      background: #0c2427ef;
+      border-radius: 10px;
+      padding: 9px 12px;
+    }
+    #gear {
+      bottom: 15px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      border: 1px solid #dfbc72;
+    }
+    #combat {
+      right: 20px;
+      top: 57px;
+      white-space: pre;
+      font: 12px/1.65 monospace;
+      color: #d5eee8;
+    }
+    #rack {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 6px;
+    }
+    .slot {
+      width: 75px;
+      height: 66px;
+      border: 1px solid;
+      position: relative;
+      border-radius: 7px;
+      overflow: hidden;
+      background: #17363a;
+    }
+    .slot svg {
+      width: 33px;
+      display: block;
+      margin: 6px auto 3px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.4;
+      stroke-linejoin: round;
+    }
+    .slot kbd {
+      position: absolute;
+      left: 5px;
+      top: 3px;
+      font: bold 14px system-ui;
+    }
+    .slot i,
+    .slot em {
+      position: absolute;
+      inset: auto 0 0;
+      background: #06131ac9;
+    }
+    .slot em {
+      inset: 0;
+      background: none;
+      font: bold 19px/66px system-ui;
+      color: white;
+      text-shadow: 0 2px 4px black;
+    }
+    footer {
+      max-width: 24vw;
+      line-height: 1.8;
+      padding: 9px;
+    }
+    @media (max-width: 1050px) {
+      footer {
+        display: none;
+      }
+      #gear {
+        left: 16px;
+        transform: none;
+      }
+      #combat {
+        top: 16px;
+      }
+    }
+    @media (max-width: 620px) {
+      #combat {
+        top: 155px;
+        left: 10px;
+        right: auto;
+      }
+      #gear {
+        max-width: 235px;
+      }
+    }
+  aside,output,footer,section,#combat,#gear{z-index:2}</style>
+  <aside>
+    <strong>Đảo Bình Minh</strong><small id="lock"></small
+    ><small id="dash">R · LƯỚT</small><small id="weather"></small>
+  </aside>
+  <output></output>
+  <footer>
+    <b>Chuột phải</b> Di chuyển <b>S</b> Dừng <b>Y</b> Khóa camera
+    <b>Space</b> Về tâm <b>Cuộn</b> Thu phóng
+  </footer>
+  <section><canvas id="map" width="360" height="180"></canvas></section>
+  <script id="offline-entry">
+    location.replace("../Run Game/Choi Game.html");
+  </script>
+</html>
+
+

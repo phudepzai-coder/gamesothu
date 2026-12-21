@@ -1,0 +1,156 @@
+import assert from "node:assert/strict";
+import { createServer } from "vite";
+const v = await createServer({ server: { middlewareMode: true, hmr: false } });
+try {
+  const load = (n) => v.ssrLoadModule("/src/" + n + ".ts");
+  const { state: s } = await load("GameState"),
+    { tile, doors } = await load("MapLoader"),
+    { point } = await load("Pathfinding");
+  const { tickSpawner, spawn } = await load("WeaponSpawner"),
+    { channel } = await load("PickupChannel"),
+    { advance, hurt } = await load("Projectiles"),
+    { use } = await load("Weapon");
+  function ticks(n, f) {
+    for (let i = 0; i < n; i++) f(1 / 60);
+  }
+  const { villagers } = await load("Villagers");
+  assert.equal(s.bots.length, 49);
+  const list = () => s.pickups.filter((p) => p.active);
+  assert.equal(list().length, 77);
+  assert.equal(list().filter((p) => tile(p.cell) === "R").length, 32);
+  ticks(239, tickSpawner);
+  assert.equal(list().length, 77);
+  ticks(1, tickSpawner);
+  assert.equal(list().length, 78);
+  ticks(5000, tickSpawner);
+  assert.equal(new Set(list().map((p) => p.cell)).size, 97);
+  assert.equal(spawn(), undefined);
+  const b = s.bots[0];
+  Object.assign(b, { x: 92, z: 45, hp: 20 });
+  s.pos = { x: 90, z: 45 };
+  s.slots[0] = { kind: "Bow", remaining: 0, order: 0 };
+  use(0, b);
+  ticks(20, advance);
+  ticks(2, villagers);
+  assert.equal(b.hp, 0);
+  const drops = list().filter((p) => p.source === "drop");
+  assert.deepEqual(
+    drops.map((p) => p.kind),
+    [b.weapon, "Medkit"],
+  );
+  s.hp = 29;
+  s.pos = point(drops[1].cell);
+  ticks(51, channel);
+  assert(s.channel > 0);
+  ticks(1, channel);
+  assert.equal(s.hp, 79);
+  assert.equal(s.held, "Bow");
+  const inside = list().find((p) => p.source === "house");
+  inside.kind = "Medkit";
+  s.pos = point(inside.cell);
+  ticks(51, channel);
+  assert(s.channel > 0);
+  ticks(1, channel);
+  assert(!inside.active);
+  assert.equal(s.medkitsUsed, 2);
+  s.hp = 36;
+  const third = spawn("Medkit");
+  s.pos = point(third.cell);
+  ticks(120, channel);
+  assert(third.active);
+  assert.equal(s.hp, 36);
+  assert.equal(s.channel, 0);
+  ticks(1801, tickSpawner);
+  assert(inside.active);
+  s.slots.fill(null);
+  for (const kind of ["Bomb", "Shotgun", "Bow"]) {
+    const p = spawn(kind);
+    s.pos = point(p.cell);
+    ticks(35, channel);
+    hurt(1);
+    assert.equal(s.channel, 0);
+    ticks(35, channel);
+    s.pos.x += 0.01;
+    channel(1 / 60, true);
+    assert.equal(s.channel, 0);
+    s.pos = point(p.cell);
+    ticks(51, channel);
+    assert(p.active);
+    ticks(1, channel);
+    assert(!p.active);
+  }
+  assert.deepEqual(
+    s.slots.map((w) => w.kind),
+    ["Bomb", "Shotgun", "Bow"],
+  );
+  for (const w of s.slots) {
+    const duplicate = spawn(w.kind);
+    s.pos = point(duplicate.cell);
+    ticks(120, channel);
+    assert(duplicate.active);
+    assert.equal(s.channel, 0);
+    assert(s.slots.includes(w));
+  }
+  const active = () => s.shots.filter((p) => p.active);
+  function cast(kind, x, z) {
+    s.slots[0] = { kind, order: 1, remaining: 0 };
+    use(0, { x, z });
+    use(0, { x, z });
+  }
+  s.pos = { x: 90, z: 45 };
+  cast("Shotgun", 100, 45);
+  assert.equal(active().length, 7);
+  assert(Math.abs(active()[6].angle - active()[0].angle - Math.PI / 4) < 1e-6);
+  ticks(30, advance);
+  assert.equal(active().length, 0);
+  s.targets = [
+    { x: 92, z: 45, hp: 100 },
+    { x: 94, z: 45, hp: 100 },
+  ];
+  cast("Bow", 100, 45);
+  ticks(40, advance);
+  assert.deepEqual(
+    s.targets.map((t) => t.hp),
+    [74, 100],
+  );
+  s.targets = [];
+  s.pos = point(doors[0] + 1);
+  const { x, z } = s.pos;
+  cast("Bow", x, z - 10);
+  ticks(5, advance);
+  assert.equal(active().length, 0);
+  cast("Shotgun", x, z - 10);
+  ticks(5, advance);
+  assert.equal(active().length, 0);
+  cast("Bomb", x, z - 10);
+  ticks(24, advance);
+  assert(Math.abs(active()[0].height - 3) < 0.001);
+  ticks(24, advance);
+  assert.equal(active()[0].kind, "Explosion");
+  assert.equal(active()[0].z, z - 6);
+  ticks(30, advance);
+  assert.equal(active().length, 0);
+  const { launch } = await load("Projectiles");
+  const bot = s.bots[1];
+  Object.assign(bot, { x: 91, z: 45, hp: 100 });
+  s.pos = { x: 90, z: 45 };
+  s.hp = 100;
+  s.channel = 0.5;
+  cast("Bomb", 90, 45);
+  ticks(48, advance);
+  assert.equal(s.hp, 100);
+  assert.equal(s.channel, 0.5);
+  assert.deepEqual(s.pos, { x: 90, z: 45 });
+  assert(bot.hp < 100);
+  Object.assign(bot, { x: 91, z: 45, hp: 100 });
+  launch("Bomb", 0, 0, bot, true);
+  ticks(48, advance);
+  assert.equal(bot.hp, 100);
+  assert.equal(bot.x, 91);
+  assert.equal(bot.z, 45);
+  assert(s.hp < 100);
+  console.log("OK: bomb owner immunity and enemy damage");
+  console.log("OK: spawns, channel, slots, cooldown, hits, walls, arc, pool");
+} finally {
+  await v.close();
+}
