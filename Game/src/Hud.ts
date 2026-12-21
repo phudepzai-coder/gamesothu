@@ -1,3 +1,7 @@
+import { enabled as mobile, heldAction } from "./Mobile";
+import { dashEnd } from "./Skill";
+import { inWater, dist } from "./Pathfinding";
+import { foxSlots } from "./GameState";
 import { blocked } from "./PickupChannel";
 import { id } from "./Pathfinding";
 import { equip, itemSprite, updateItems } from "./Items";
@@ -76,6 +80,44 @@ const fan = mesh(
   0xffe7ac,
   0.21,
 );
+// Dùng lại đường ngắm và vòng đích trong suốt thao tác giữ nút.
+const guide = mesh(flat(new T.PlaneGeometry(0.085, 1)), 0xbaffff, 0.88);
+const endpoint = mesh(flat(new T.RingGeometry(0.94, 1, 64)), 0xbaffff, 0.94);
+function preview() {
+  const i = heldAction(),
+    slot = s.slots[i];
+  const wet = inWater(s.pos);
+  const ready =
+    !wet &&
+    mobile &&
+    i >= 0 &&
+    (i === 3 ? !s.cooldown && !s.dash : slot && !slot.remaining);
+  fan.visible = mobile
+    ? !!ready && i === 2
+    : !wet && s.slots.some((w) => w?.kind === "Shotgun" && !w.remaining);
+  guide.visible = endpoint.visible = false;
+  if (!ready) return;
+  const a = fan.rotation.y;
+  const end = i === 3 ? dashEnd(cursor) : undefined;
+  const length =
+    i === 3
+      ? end
+        ? dist(s.pos, end)
+        : 0
+      : i === 1
+        ? Math.min(dist(s.pos, cursor), defs.Bomb.range)
+        : defs[foxSlots[i]].range;
+  if (!length) return;
+  const x = Math.sin(a) * length,
+    z = Math.cos(a) * length;
+  guide.visible = true;
+  guide.rotation.y = a;
+  guide.scale.z = length;
+  guide.position.set(s.pos.x + x / 2, 0.16, s.pos.z + z / 2);
+  endpoint.visible = i !== 2;
+  endpoint.scale.setScalar(i === 1 ? defs.Bomb.radius : 0.32);
+  endpoint.position.set(s.pos.x + x, 0.16, s.pos.z + z);
+}
 const dummy = mesh(new T.CylinderGeometry(0.31, 0.31, 1.3, 10), 0xe53944);
 // Mỗi phần tử trong pool logic có sẵn một mesh và bóng, chỉ đổi hình và vị trí.
 const visuals = s.shots.map(() => ({
@@ -107,16 +149,21 @@ export function hud(now: number) {
     if (el.dataset.kind !== key) {
       el.dataset.kind = key;
       el.style.color = w ? rarity(w.kind).color : "#90aba9";
-      el.querySelector("svg")!.style.background = w
-        ? "var(--" + w.kind + ") center/contain no-repeat"
-        : "";
-      el.querySelector("span")!.textContent = w ? defs[w.kind].name : "Trống";
+      const icon = el.querySelector("svg")!;
+      icon.style.background =
+        "var(--" + foxSlots[i] + ") center/contain no-repeat";
+      icon.style.opacity = w ? "1" : ".32";
+      el.querySelector("span")!.textContent = defs[foxSlots[i]].name;
     }
     const cd = w?.remaining ?? 0;
     el.querySelector("i")!.style.height = w
       ? (cd / defs[w.kind].cooldown) * 100 + "%"
       : "0";
-    el.querySelector("em")!.textContent = cd ? cd.toFixed(1) : "";
+    el.querySelector("em")!.textContent = inWater(s.pos)
+      ? "🔒"
+      : cd
+        ? cd.toFixed(1)
+        : "";
     timers.push("QWE"[i] + " " + (w ? cd.toFixed(1) : "–"));
   });
   const nearby = s.pickups.find((p) => p.active && p.cell === id(s.pos));
@@ -124,7 +171,7 @@ export function hud(now: number) {
     nearby && blocked(nearby.kind)
       ? blocked(nearby.kind)
       : s.testing
-        ? "THỬ · 1 Bom   2 Shotgun   3 Cung   4 Hộp máu   · G Bia   H Nhận đòn   T Thoát"
+        ? "THỬ · 1 Cung   2 Bom   3 Shotgun   4 Hộp máu   · G Bia   H Nhận đòn   T Thoát"
         : "T · Thử vũ khí";
   const status =
     s.collecting >= 0
@@ -159,9 +206,9 @@ export function hud(now: number) {
     s.medkits +
     "/" +
     cfg.medkitLimit;
-  fan.visible = s.slots.some((w) => w?.kind === "Shotgun" && !w.remaining);
   fan.position.set(s.pos.x, 0.13, s.pos.z);
   fan.rotation.y = Math.atan2(cursor.x - s.pos.x, cursor.z - s.pos.z);
+  preview();
   progress.visible = s.collecting >= 0;
   if (progress.visible) {
     progress.position.set(X(s.collecting), 0.16, Z(s.collecting));

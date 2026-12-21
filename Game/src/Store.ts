@@ -1,3 +1,4 @@
+import { foxSlots } from "./GameState";
 import art from "./store.png?inline";
 import { state } from "./GameState";
 import cfg from "../weapons.json";
@@ -70,7 +71,12 @@ export function mountStore(
   btn("skinTab").onclick = skins;
   btn("itemTab").onclick = () => {
     const inventory = state.slots
-      .map((w, i) => "QWE"[i] + " · " + (w ? cfg.types[w.kind].name : "Trống"))
+      .map(
+        (w, i) =>
+          "QWE"[i] +
+          " · " +
+          (cfg.types[foxSlots[i]].name + (w ? "" : " · Chưa nhặt")),
+      )
       .join("<br>");
     open(
       "Vật phẩm trong trận",

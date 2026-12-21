@@ -1,6 +1,7 @@
+import { foxSlots } from "./GameState";
 import { use } from "./Weapon";
 import { snap, heal } from "./PickupChannel";
-import { spawn, kinds } from "./WeaponSpawner";
+import { spawn } from "./WeaponSpawner";
 import { hurt } from "./Projectiles";
 import { point, clear } from "./Pathfinding";
 export const cursor = { x: 0, z: 0 };
@@ -35,11 +36,13 @@ export function bind(canvas: HTMLCanvasElement) {
     }
   };
   canvas.onpointerdown = (e) => {
+    if (
+      e.pointerType === "touch" ||
+      document.documentElement.classList.contains("touch") ||
+      e.button !== 2
+    )
+      return;
     mouse = e;
-    if (e.pointerType === "touch") {
-      state.locked = true;
-      if (state.stick.x || state.stick.z) return;
-    } else if (e.button !== 2) return;
     const p = aim(e);
     if (p) {
       const hit = ray.ray.intersectPlane(
@@ -77,7 +80,7 @@ export function bind(canvas: HTMLCanvasElement) {
       const kind =
         e.code === "Digit4"
           ? "Medkit"
-          : kinds[["Digit1", "Digit2", "Digit3", "Digit4"].indexOf(e.code)];
+          : foxSlots[["Digit1", "Digit2", "Digit3", "Digit4"].indexOf(e.code)];
       if (kind) {
         const p = spawn(kind);
         if (p) {

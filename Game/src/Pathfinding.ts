@@ -1,8 +1,10 @@
 import { WIDTH, HEIGHT } from "./MapLoader";
-import { edge, walk, X, Z, cell } from "./MapLoader";
+import { edge, walk, X, Z, cell, tile } from "./MapLoader";
 export type Point = { x: number; z: number };
 export const point = (i: number) => ({ x: X(i), z: Z(i) });
 export const id = (p: Point) => cell(p.x, p.z);
+// Ô cầu B vẫn cho phép chiến đấu.
+export const inWater = (p: Point) => tile(id(p)) === "r";
 export const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 function legal(a: number, b: number) {
   if (!edge(a, b)) return false;

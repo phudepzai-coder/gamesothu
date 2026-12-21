@@ -1,6 +1,7 @@
+import { foxSlots } from "./GameState";
 import { revealDuration } from "./Visibility";
 import { state as s, type Kind } from "./GameState";
-import { dist, type Point } from "./Pathfinding";
+import { inWater, dist, type Point } from "./Pathfinding";
 import { launch } from "./Projectiles";
 import cfg from "../weapons.json";
 const defs = cfg.types;
@@ -39,7 +40,13 @@ const weapons: Record<Kind, Weapon> = {
 };
 export function use(index: number, target: Point) {
   const slot = s.slots[index];
-  if (!slot || slot.remaining > 0) return;
+  if (
+    inWater(s.pos) ||
+    !slot ||
+    slot.kind !== foxSlots[index] ||
+    slot.remaining > 0
+  )
+    return;
   const a = Math.atan2(target.x - s.pos.x, target.z - s.pos.z);
   s.reveal = revealDuration;
   s.held = slot.kind;

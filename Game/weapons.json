@@ -61,5 +61,13 @@
   "initial": 45,
   "houseSeconds": 30,
   "medkitLimit": 2,
+  "bot": {
+    "sight": 3,
+    "reactionSeconds": 2,
+    "speed": 1,
+    "cooldownMultiplier": 3,
+    "damageMultiplier": 0.5,
+    "missChance": 0.95
+  },
   "heal": 50
 }

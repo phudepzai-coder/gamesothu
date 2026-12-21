@@ -132,12 +132,15 @@ function frame(now: number) {
   hero.position.set(x, tile(n) === "r" ? -0.27 : tile(n) === "B" ? 0.06 : 0, z);
   hero.rotation.y = s.angle;
   const label =
-    s.cooldown > 0
-      ? "R · LƯỚT · " + Math.ceil(s.cooldown) + "s"
-      : "R · LƯỚT · SẴN SÀNG";
+    tile(n) === "r"
+      ? "DƯỚI NƯỚC · KHÓA VŨ KHÍ & LƯỚT"
+      : s.cooldown > 0
+        ? "R · LƯỚT · " + Math.ceil(s.cooldown) + "s"
+        : "R · LƯỚT · SẴN SÀNG";
   if (badge.textContent !== label) {
     badge.textContent = label;
-    badge.style.color = s.cooldown > 0 ? "#ffcf8a" : "#63ffe0";
+    badge.style.color =
+      tile(n) === "r" || s.cooldown > 0 ? "#ffcf8a" : "#63ffe0";
   }
   animateFox(dt, now / 1000);
   sun.position.set(x - 9, 18, z + 6);
@@ -162,8 +165,8 @@ function frame(now: number) {
   const storm = weather(dt);
   updateAim();
   updateBush();
-  hud(now);
   touchHud();
+  hud(now);
   renderer.render(scene, camera);
   if (document.documentElement.classList.contains("touch"))
     map.canvas.style.objectPosition = (x / WIDTH) * 100 + "% center";

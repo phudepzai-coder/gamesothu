@@ -2,6 +2,6 @@
   "hero": {
     "name": "Cáo",
     "pickupSpeed": 1.75,
-    "dash": { "range": 3, "duration": 0.2, "cooldown": 12 }
+    "dash": { "range": 3, "duration": 0.2, "cooldown": 4 }
   }
 }

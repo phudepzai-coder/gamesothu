@@ -1,5 +1,7 @@
 import cfg from "../weapons.json";
 export type Kind = keyof typeof cfg.types;
+// Ô cố định của Cáo theo thứ tự Q, W, E.
+export const foxSlots: readonly Kind[] = ["Bow", "Bomb", "Shotgun"];
 export type Item = Kind | "Medkit";
 export type Target = Point & { hp: number };
 export type Bot = Target & {
@@ -37,7 +39,6 @@ export const state = {
   pos: point(spawn),
   hp: 100,
   reveal: 0,
-  medkitsUsed: 0,
   medkits: 0,
   held: null as Kind | null,
   bots: [] as Bot[],

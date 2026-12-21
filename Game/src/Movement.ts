@@ -1,7 +1,7 @@
 import { updateDash } from "./Skill";
-import { tile } from "./MapLoader";
+
 import { state as s } from "./GameState";
-import { clear, dist, id } from "./Pathfinding";
+import { clear, dist, inWater } from "./Pathfinding";
 export function move(dt: number) {
   if (updateDash(dt)) return;
   const analog = Math.hypot(s.stick.x, s.stick.z);
@@ -9,7 +9,7 @@ export function move(dt: number) {
     b = analog ? { x: a.x + s.stick.x, z: a.z + s.stick.z } : s.path[0];
   if (!b) return;
   // Lội sông chậm một nửa, trên cầu vẫn đi bình thường.
-  const speed = (tile(id(a)) === "r" ? 2 : 4) * (analog || 1);
+  const speed = (inWater(a) ? 2 : 4) * (analog || 1);
   const d = dist(a, b),
     k = d ? Math.min(1, (speed * dt) / d) : 1;
   const r = Math.atan2(b.x - a.x, b.z - a.z) - s.angle;

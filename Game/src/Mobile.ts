@@ -1,10 +1,11 @@
+import { foxSlots } from "./GameState";
 import { syncOrientation } from "./Screen";
 import { state as s } from "./GameState";
 import { cursor } from "./Input";
 import { dash } from "./Skill";
 import { use } from "./Weapon";
 import { hidden } from "./Visibility";
-import { clear, dist, type Point } from "./Pathfinding";
+import { inWater, clear, dist, type Point } from "./Pathfinding";
 import { heal } from "./PickupChannel";
 import cfg from "../weapons.json";
 
@@ -71,7 +72,10 @@ let left = -1,
   startY = 0,
   aim: Point | null = null,
   until = 0;
-let enabled = false;
+export let enabled = false;
+export function heldAction() {
+  return right === -1 ? -1 : action;
+}
 const coarse = matchMedia("(pointer:coarse)");
 function detect(touch = false) {
   enabled =
@@ -167,6 +171,9 @@ function target(index: number) {
   const a = moving ? Math.atan2(s.stick.x, s.stick.z) : s.angle;
   return { x: s.pos.x + Math.sin(a) * 12, z: s.pos.z + Math.cos(a) * 12 };
 }
+function aimPoint() {
+  return aim ? { x: s.pos.x + aim.x, z: s.pos.z + aim.z } : target(action);
+}
 function drag(e: PointerEvent) {
   if (e.pointerId !== right) return;
   const dx = e.clientX - startX,
@@ -177,7 +184,7 @@ function drag(e: PointerEvent) {
     return;
   }
   const scale = 6 / el("roll").offsetWidth;
-  aim = { x: s.pos.x + dx * scale, z: s.pos.z + dz * scale };
+  aim = { x: dx * scale, z: dz * scale };
   dot.hidden = false;
   dot.style.left = e.clientX + "px";
   dot.style.top = e.clientY + "px";
@@ -185,7 +192,7 @@ function drag(e: PointerEvent) {
 for (const [i, key] of ["fire0", "fire1", "fire2", "roll"].entries()) {
   const btn = el(key);
   btn.onpointerdown = (e) => {
-    if (right !== -1) return;
+    if (right !== -1 || inWater(s.pos)) return;
     right = e.pointerId;
     btn.setPointerCapture(right);
     startX = e.clientX;
@@ -196,10 +203,10 @@ for (const [i, key] of ["fire0", "fire1", "fire2", "roll"].entries()) {
   btn.onpointerup = (e) => {
     if (e.pointerId !== right) return;
     drag(e);
-    const p = aim ?? target(action);
+    const p = aimPoint();
     if (action === 3) dash(p);
     else if (s.slots[action]) use(action, p);
-    else say("Chạm vũ khí trên đảo để nhặt");
+    else say("Chưa nhặt " + cfg.types[foxSlots[action]].name);
     cancel();
   };
   btn.onlostpointercapture = (e) => {
@@ -209,7 +216,9 @@ for (const [i, key] of ["fire0", "fire1", "fire2", "roll"].entries()) {
 el("heal").onclick = () => say(heal());
 export function touchHud() {
   if (!enabled) return;
-  const p = aim ?? target(active());
+  const wet = inWater(s.pos);
+  if (wet && right !== -1) cancel();
+  const p = right === -1 ? target(active()) : aimPoint();
   cursor.x = p.x;
   cursor.z = p.z;
   el("life").querySelector("span")!.textContent =
@@ -222,23 +231,25 @@ export function touchHud() {
     el("notice").textContent =
       s.collecting >= 0 ? document.getElementById("hint")!.textContent : "";
   el("heal").querySelector("span")!.textContent = String(s.medkits);
-  el("roll").querySelector("em")!.textContent =
-    s.cooldown > 0 ? String(Math.ceil(s.cooldown)) : "";
+  el("roll").querySelector("em")!.textContent = wet
+    ? "🔒"
+    : s.cooldown > 0
+      ? String(Math.ceil(s.cooldown))
+      : "";
   for (let i = 0; i < 3; i++) {
     const slot = s.slots[i],
       btn = el("fire" + i);
     const icon = btn.querySelector("i")!;
     if (btn.dataset.kind !== (slot?.kind ?? "-")) {
       btn.dataset.kind = slot?.kind ?? "-";
-      icon.style.backgroundImage = slot ? "var(--" + slot.kind + ")" : "none";
-      icon.textContent = slot ? "" : "+";
-
-      btn.querySelector("span")!.textContent = slot
-        ? cfg.types[slot.kind].name
-        : "";
+      icon.style.backgroundImage = "var(--" + foxSlots[i] + ")";
+      icon.style.opacity = slot ? "1" : ".32";
+      btn.querySelector("span")!.textContent = cfg.types[foxSlots[i]].name;
     }
-    btn.querySelector("em")!.textContent = slot?.remaining
-      ? slot.remaining.toFixed(1)
-      : "";
+    btn.querySelector("em")!.textContent = wet
+      ? "🔒"
+      : slot?.remaining
+        ? slot.remaining.toFixed(1)
+        : "";
   }
 }

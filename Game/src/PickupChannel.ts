@@ -1,3 +1,4 @@
+import { foxSlots } from "./GameState";
 import { hero } from "../characters.json";
 import { state as s, type Item } from "./GameState";
 import { clear, point, dist, id, type Point } from "./Pathfinding";
@@ -9,15 +10,14 @@ export function heal() {
   const amount = Math.min(100 - s.hp, cfg.heal);
   s.hp = Math.min(100, s.hp + cfg.heal);
   s.medkits--;
-  s.medkitsUsed++;
   return "+" + Math.round(amount) + " HP";
 }
 export function blocked(kind: Item) {
   if (kind === "Medkit") {
-    if (s.medkitsUsed + s.medkits >= cfg.medkitLimit)
-      return "Đã dùng hết lượt nhặt hộp máu";
+    if (s.medkits >= cfg.medkitLimit) return "Túi đã đầy hộp máu";
     return "";
   }
+  if (!foxSlots.includes(kind)) return "Cáo không dùng được vũ khí này";
   return s.slots.some((w) => w?.kind === kind)
     ? "Đã có " + cfg.types[kind].name
     : "";
@@ -63,7 +63,7 @@ export function channel(dt: number) {
     return;
   }
   s.held = p.kind;
-  const index = s.slots.findIndex((w) => !w);
+  const index = foxSlots.indexOf(p.kind);
   s.slots[index] = { kind: p.kind, remaining: 0, order: ++s.serial };
   p.active = false;
   resetChannel();

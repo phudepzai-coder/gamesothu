@@ -6,7 +6,7 @@ import { mountModes } from "./Modes";
 import artwork from "./cabin.png?inline";
 import { state } from "./GameState";
 import { ring } from "./Character";
-import settings from "../characters.json";
+import { mountRoster } from "./Roster";
 
 export let inLobby = true;
 let started = false;
@@ -109,7 +109,9 @@ const store = mountStore(
   shop,
   reward,
 );
+const roster = mountRoster(root, data, syncFox, open, reward);
 function refresh() {
+  roster.update();
   store.update();
   get("gold").textContent = data.gold.toLocaleString("en-US");
   get("gems").textContent = data.gems.toLocaleString("en-US");
@@ -164,10 +166,11 @@ window.addEventListener(
       e.stopImmediatePropagation();
       if (root.querySelector("dialog[open]")) return;
       if (e.repeat) return;
-      if (store.visible()) {
+      if (store.visible() || roster.visible()) {
         if (e.code === "Escape") {
           e.preventDefault();
-          store.back();
+          if (store.visible()) store.back();
+          else roster.back();
         }
         return;
       }
@@ -199,17 +202,6 @@ get("profile").onclick = () => {
       option("Kết thúc trận", () => location.reload());
     });
 };
-get("fox").onclick = () =>
-  open(
-    "Cáo · Nhanh tay",
-    "Tốc độ nhặt vũ khí và hộp máu tăng " +
-      Math.round((settings.hero.pickupSpeed - 1) * 100) +
-      '%.<br><br><strong style="color:#784222">R · Lướt</strong><br>Lướt ' +
-      settings.hero.dash.range +
-      " ô về phía con trỏ. Hồi chiêu " +
-      settings.hero.dash.cooldown +
-      " giây.<br>Không thể lướt xuyên tường.",
-  );
 function shop() {
   open(
     "Cửa hàng · Vòng chân",

@@ -62,18 +62,28 @@ try {
   s.hp = 79;
   heal();
   assert.equal(s.hp, 100);
-  assert.equal(s.medkitsUsed, 2);
+  assert.equal(s.medkits, 0);
   s.hp = 36;
   const third = spawn("Medkit");
   s.pos = point(third.cell);
   ticks(120, channel);
-  assert(third.active);
+  assert(!third.active);
+  assert.equal(s.medkits, 1);
+  const fourth = spawn("Medkit");
+  s.pos = point(fourth.cell);
+  ticks(60, channel);
+  assert.equal(s.medkits, 2);
+  const fifth = spawn("Medkit");
+  s.pos = point(fifth.cell);
+  ticks(60, channel);
+  assert(fifth.active);
+  assert.equal(s.medkits, 2);
   assert.equal(s.hp, 36);
   assert.equal(s.channel, 0);
   ticks(1801, tickSpawner);
   assert(inside.active);
   s.slots.fill(null);
-  for (const kind of ["Bomb", "Shotgun", "Bow"]) {
+  for (const kind of ["Shotgun", "Bomb", "Bow"]) {
     const p = spawn(kind);
     s.pos = point(p.cell);
     s.pos.x += 0.36;
@@ -92,7 +102,7 @@ try {
   }
   assert.deepEqual(
     s.slots.map((w) => w.kind),
-    ["Bomb", "Shotgun", "Bow"],
+    ["Bow", "Bomb", "Shotgun"],
   );
   for (const w of s.slots) {
     const duplicate = spawn(w.kind);
@@ -104,9 +114,10 @@ try {
   }
   const active = () => s.shots.filter((p) => p.active);
   function cast(kind, x, z) {
-    s.slots[0] = { kind, order: 1, remaining: 0 };
-    use(0, { x, z });
-    use(0, { x, z });
+    const index = ["Bow", "Bomb", "Shotgun"].indexOf(kind);
+    s.slots[index].remaining = 0;
+    use(index, { x, z });
+    use(index, { x, z });
   }
   s.pos = { x: 90, z: 45 };
   cast("Shotgun", 100, 45);
@@ -161,6 +172,30 @@ try {
   assert.equal(bot.z, 45);
   assert(s.hp < 100);
   console.log("OK: bomb owner immunity and enemy damage");
+  const { rows } = await load("MapLoader");
+  const { dash, updateDash } = await load("Skill");
+  s.slots = ["Bow", "Bomb", "Shotgun"].map((kind, order) => ({
+    kind,
+    order,
+    remaining: 0,
+  }));
+  s.pos = point(rows.join("").indexOf("r"));
+  const east = () => ({ x: s.pos.x + 1, z: s.pos.z });
+  for (let i = 0; i < 3; i++) use(i, east());
+  dash(east());
+  assert(s.slots.every((w) => w.remaining === 0));
+  assert.equal(s.cooldown, 0);
+  assert.equal(s.dash, null);
+  s.pos = point(rows.join("").indexOf("B"));
+  for (let i = 0; i < 3; i++) use(i, east());
+  assert(s.slots.every((w) => w.remaining > 0));
+  dash(east());
+  assert.equal(s.cooldown, 4);
+  ticks(239, updateDash);
+  assert(s.cooldown > 0);
+  updateDash(1 / 60);
+  assert.equal(s.cooldown, 0);
+  console.log("OK: river lock, bridge combat, 4s dash");
   console.log("OK: spawns, channel, slots, cooldown, hits, walls, arc, pool");
 } finally {
   await v.close();

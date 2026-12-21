@@ -30,7 +30,7 @@ export function hurt(damage: number) {
 }
 function hit(t: Target | null, origin: Point, damage: number, push: number) {
   if (t) t.hp = Math.max(0, t.hp - damage);
-  else hurt(damage);
+  else hurt(damage * cfg.bot.damageMultiplier);
   if (!push) return;
   const pos = t ?? s.pos;
   const a = Math.atan2(pos.x - origin.x, pos.z - origin.z);
@@ -90,7 +90,8 @@ export function advance(dt: number) {
       if (p.enemy) {
         if (dist(p, s.pos) <= cfg.targetRadius + d.radius) {
           hurt(
-            d.damage *
+            cfg.bot.damageMultiplier *
+              d.damage *
               (p.kind === "Shotgun"
                 ? 1 - (defs.Shotgun.falloff * next) / p.range
                 : 1),

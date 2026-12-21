@@ -1,10 +1,9 @@
 import { hero } from "../characters.json";
 import { state as s } from "./GameState";
-import { clear, dist, type Point } from "./Pathfinding";
+import { inWater, clear, dist, type Point } from "./Pathfinding";
 
 const skill = hero.dash;
-export function dash(target: Point) {
-  if (s.cooldown > 0 || s.dash) return;
+export function dashEnd(target: Point) {
   const origin = s.pos;
   const length = dist(origin, target);
   if (length < 0.01) return;
@@ -24,14 +23,21 @@ export function dash(target: Point) {
     range = Math.max(0, lo - 0.02);
   }
   if (range < 0.05) return;
+  return at(range);
+}
+export function dash(target: Point) {
+  if (inWater(s.pos) || s.cooldown > 0 || s.dash) return;
+  const origin = s.pos,
+    end = dashEnd(target);
+  if (!end) return;
   s.path = [];
-  s.angle = Math.atan2(dx, dz);
-  s.dash = { origin, end: at(range), elapsed: 0 };
+  s.angle = Math.atan2(end.x - origin.x, end.z - origin.z);
+  s.dash = { origin, end, elapsed: 0 };
   s.cooldown = skill.cooldown;
 }
 
 export function updateDash(dt: number) {
-  s.cooldown = Math.max(0, s.cooldown - dt);
+  s.cooldown = s.cooldown <= dt + 1e-9 ? 0 : s.cooldown - dt;
   const d = s.dash;
   if (!d) return false;
   d.elapsed += dt;
