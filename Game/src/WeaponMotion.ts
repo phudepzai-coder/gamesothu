@@ -113,7 +113,12 @@ export function pose(
     tracking.start = time;
   }
   const age = event?.kind === kind ? Math.max(0, time - event.time) : 100;
-  if (kind === "Bomb" && age < (owner === s && buffalo ? cfg.player.buffalo.rollDuration : cfg.types.Bomb.duration)) {
+  if (
+    kind === "Bomb" &&
+    (owner === s && buffalo
+      ? s.shots.some((p) => p.active && !p.enemy && p.rolling)
+      : age < cfg.types.Bomb.duration)
+  ) {
     sprite.visible = false;
     return;
   }

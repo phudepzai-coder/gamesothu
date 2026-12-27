@@ -76,6 +76,7 @@ export function villagers(dt: number) {
     resetMotion(s);
     s.hp = 100;
     s.reveal = 0;
+    s.frenzy = 0;
     s.pos = point(starts[0]);
     s.grace = 4;
     s.path = [];

@@ -245,12 +245,19 @@ export function touchHud() {
   const p = right === -1 ? target(active()) : aimPoint();
   cursor.x = p.x;
   cursor.z = p.z;
-  el("life").querySelector("span")!.textContent =
+  const life = el("life");
+  const frenzy = buffalo && s.frenzy > 0;
+  life.querySelector("span")!.textContent =
     Math.ceil(s.hp) +
     " HP · " +
     (1 + s.bots.filter((b) => b.hp > 0).length) +
-    " người";
-  el("life").querySelector("i")!.style.width = s.hp + "%";
+    " người" +
+    (frenzy ? " · Hưng phấn " + s.frenzy.toFixed(1) + "s" : "");
+  life.style.borderColor = frenzy ? "#ffca47" : "";
+  life.style.boxShadow = frenzy
+    ? "0 0 12px #ffae29aa,inset 0 1px 0 #ffe89c88"
+    : "";
+  life.querySelector("i")!.style.width = s.hp + "%";
   if (performance.now() >= until)
     el("notice").textContent =
       s.collecting.length > 0

@@ -1,5 +1,5 @@
 import { landed, resetMotion } from "./Momentum";
-import { buffalo, charge, spear } from "./HeroKit";
+import { buffalo, charge, excite, spear } from "./HeroKit";
 import { impact } from "./Momentum";
 import { revealDuration } from "./Visibility";
 import { firstContact } from "./Contact";
@@ -13,6 +13,7 @@ export function strike(radius: number, damage: number) {
     for (const t of list) {
       if (t.hp <= 0 || dist(s.pos, t) > radius || !clear(s.pos,t)) continue;
       t.hp = Math.max(0, t.hp - damage);
+      excite();
       const a = Math.atan2(t.x - s.pos.x, t.z - s.pos.z);
       impact(t, Math.sin(a), Math.cos(a), spear.push);
     }
@@ -75,6 +76,7 @@ export function updateDash(dt: number) {
     resetMotion(s);
     target.hp = Math.max(0, target.hp - charge.damage);
     target.airborne = charge.lift;
+    excite();
     impact(target, Math.sin(s.angle), Math.cos(s.angle), 1.15);
     return true;
   }

@@ -1,5 +1,6 @@
 import { updateForces } from "./Momentum";
 import { buffalo } from "./HeroKit";
+import { tickCooldowns } from "./Weapon";
 import { startFx, endFx } from "./CombatFx";
 import { tuning } from "./RibbonBatch";
 import { mustRotate } from "./Screen";
@@ -150,11 +151,7 @@ function frame(now: number) {
   while (accumulator >= step) {
     move(step);
     tickSpawner(step);
-    for (const slot of s.slots)
-      if (slot)
-        slot.remaining =
-          slot.remaining <= step + 1e-8 ? 0 : slot.remaining - step;
-
+    tickCooldowns(step);
     advance(step);
     villagers(step);
     updateForces(step);

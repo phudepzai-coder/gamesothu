@@ -18,7 +18,7 @@ icon.style.cssText =
 card.append(icon);
 const passive = document.createElement("small");
 passive.textContent = buffalo
-  ? "Trâu · Giáo 360° & Húc"
+  ? "Trâu · Nội tại: Hưng phấn"
   : config.name +
     " · Nhặt đồ +" +
     Math.round((config.pickupSpeed - 1) * 100) +
@@ -145,6 +145,22 @@ export const ring = new T.Mesh(
 );
 hero.add(ring);
 ring.position.y = 0.125;
+const frenzyAura = buffalo
+  ? new T.Mesh(
+      new T.RingGeometry(0.62, 0.78, 48).rotateX(-Math.PI / 2),
+      new T.MeshBasicMaterial({
+        color: 0xffa629,
+        transparent: true,
+        opacity: 0.78,
+        depthWrite: false,
+      }),
+    )
+  : null;
+if (frenzyAura) {
+  frenzyAura.position.y = 0.11;
+  frenzyAura.visible = false;
+  hero.add(frenzyAura);
+}
 let phase = 0,
   run = 0,
   lean = 0,
@@ -191,6 +207,24 @@ export function animateFox(dt: number, time: number) {
       -0.08 + Math.max(0, side * Math.cos(phase)) * 0.12 * run - lift * 0.6;
     arms[i].rotation.x =
       (i === weaponArm() && s.held ? -1.14 - swing * 0.15 : -swing * 0.68) + lean * 0.68;
+  }
+  if (buffalo) {
+    const active = s.frenzy > 0;
+    const text = active
+      ? "HƯNG PHẤN · " + s.frenzy.toFixed(1) + "s · +TỐC & -HỒI CHIÊU"
+      : "Trâu · Nội tại: Hưng phấn";
+    if (passive.textContent !== text) {
+      passive.textContent = text;
+      passive.style.color = active ? "#ffbe4f" : "#ffdb84";
+    }
+    if (frenzyAura) {
+      frenzyAura.visible = active;
+      if (active) {
+        const pulse = 1 + 0.08 * Math.sin(time * 16);
+        frenzyAura.scale.setScalar(pulse);
+        frenzyAura.material.opacity = 0.52 + 0.28 * Math.sin(time * 12);
+      }
+    }
   }
   const next = Math.floor(phase / Math.PI);
   footEffects(

@@ -1,5 +1,5 @@
 import { firstContact } from "./Contact";
-import { buffalo, kit } from "./HeroKit";
+import { buffalo, excite, kit, rollTravelTime } from "./HeroKit";
 import { impact } from "./Momentum";
 import { effects } from "./FxEvents";
 import { damage, type Grade } from "./Quality";
@@ -23,7 +23,7 @@ export function launch(
   p.enemy = enemy;
   p.rolling = !enemy && buffalo && kind === "Bomb";
   p.fuse = enemy ? 0 : kit.fuse;
-  p.travelTime = p.rolling ? (range ? cfg.player.buffalo.rollDuration : 0) : defs.Bomb.duration;
+  p.travelTime = p.rolling ? rollTravelTime(range) : defs.Bomb.duration;
   p.grade = grade;
   p.damage =
     damage(kind, grade, enemy ? 1 : s.weaponRanks[kind]) *
@@ -51,6 +51,7 @@ function hit(t: Target | null, origin: Shot, damage: number, push: number) {
   if (t) {
     t.hp = Math.max(0, t.hp - damage);
     if ("alert" in t) t.alert = cfg.boss.alertSeconds;
+    if (!origin.enemy && damage > 0) excite();
   } else hurt(damage);
   if (damage <= 0) return;
   const pos = t ?? s.pos;

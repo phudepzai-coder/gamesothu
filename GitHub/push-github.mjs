@@ -68,6 +68,7 @@ function publish() {
     "Game/vite.config.js",
     "Game/tsconfig.json",
     "Game/test-bush.mjs",
+    "Game/test-buffalo.mjs",
     "Game/test-weapons.mjs",
     "Images/.gitignore",
     "Images/Lobby.jpg",

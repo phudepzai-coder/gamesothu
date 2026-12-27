@@ -72,6 +72,7 @@ const bosses = cfg.boss.homes.map(([x, z]): Boss => ({
 }));
 export const state = {
   spin: 0,
+  frenzy: 0,
   weaponRanks: { Bow: 1, Bomb: 1, Shotgun: 1 },
   pos: point(spawn),
   hp: 100,

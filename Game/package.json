@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "node test-weapons.mjs && node test-bush.mjs",
+    "test": "node test-weapons.mjs && node test-bush.mjs && node test-buffalo.mjs",
     "build": "tsc --noEmit && vite build && node pack-game.js"
   },
   "dependencies": {

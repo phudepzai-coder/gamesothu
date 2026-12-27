@@ -31,10 +31,7 @@ const { hero } = characters;
 function heroRange(isBull: boolean, k: Kind, g: Grade) {
   const step = grades[g].step;
   if (isBull) {
-    if (k === "Bomb")
-      return g === "ultimate"
-        ? cfg.player.buffalo.ultimateRollRange
-        : cfg.player.buffalo.rollRange;
+    if (k === "Bomb") return cfg.player.buffalo.rollRanges[g];
     const base = k === "Bow" ? spear.range : cfg.player.buffalo.shotRange;
     return base * (1 + step * cfg.rangeStep);
   }
@@ -210,7 +207,7 @@ export function mountFoxDetail(
     viewingBuffalo
       ? open(
           "Trâu · Cấp 1",
-          `100 HP · ${characters.buffalo.speed} ô/giây trên cạn · ${(characters.buffalo.speed / 2).toFixed(1)} ô/giây dưới nước.<br>Bộ vũ khí cận chiến & đẩy lùi mạnh: Giáo 360°, Bom lăn, Shotgun 72°.`,
+          `100 HP · ${characters.buffalo.speed} ô/giây bình thường (${characters.buffalo.frenzySpeed} ô/giây khi Hưng phấn).<br>Đánh trúng địch để kích hoạt Hưng phấn: chạy nhanh hơn và giảm hồi chiêu vũ khí.`,
         )
       : open(
           "Cáo · Cấp " + data.fox.level,
@@ -441,8 +438,8 @@ export function mountFoxDetail(
   box(310, 287, 230, 65, "Nội tại", () =>
     viewingBuffalo
       ? open(
-          "Nội tại · Đòn nặng",
-          `Trâu dùng Giáo xoay 360° (đẩy lùi mạnh), Bom lăn va chạm trực tiếp và Shotgun góc rộng ${cfg.player.buffalo.arc}°.`,
+          "Nội tại · Hưng phấn",
+          `Đánh trúng kẻ địch kích hoạt Hưng phấn trong ${characters.buffalo.frenzyDuration} giây.<br>Tăng tốc độ chạy từ ${characters.buffalo.speed} lên ${characters.buffalo.frenzySpeed} ô/giây và tăng tốc hồi chiêu vũ khí ${Math.round((characters.buffalo.frenzyCooldownRate - 1) * 100)}% (~giảm ${Math.round((1 - 1 / characters.buffalo.frenzyCooldownRate) * 100)}% hồi chiêu).`,
         )
       : open(
           "Nội tại · Nhanh tay",
@@ -502,7 +499,7 @@ export function mountFoxDetail(
         ? `Tổng khi trúng đủ 7 viên ở cự ly gần (góc ${isBull ? cfg.player.buffalo.arc : cfg.player.fox.arc}°).`
         : k === "Bomb"
           ? isBull
-            ? "Bom lăn theo hướng chỉ định và nổ ngay khi chạm địch hoặc hết ngòi."
+            ? `Bom lăn tốc độ ${cfg.player.buffalo.rollSpeed} ô/giây theo hướng chỉ định (nhanh hơn Trâu khi bình thường), nổ ngay khi chạm địch hoặc hết ngòi.`
             : "Sát thương tối đa tại tâm vụ nổ."
           : isBull
             ? "Xoay giáo 360° quanh Trâu, gây sát thương và đẩy lùi mục tiêu trong tầm."
@@ -544,7 +541,7 @@ export function mountFoxDetail(
       level = isBull ? 1 : p.level,
       cost = isBull ? 0 : required(p);
     lv.textContent = String(level);
-    passiveBox.textContent = isBull ? "NỘI TẠI\nĐòn nặng" : "NỘI TẠI\nNhanh tay";
+    passiveBox.textContent = isBull ? "NỘI TẠI\nHưng phấn" : "NỘI TẠI\nNhanh tay";
     skillBox.textContent = isBull ? "KỸ NĂNG\nHúc" : "KỸ NĂNG\nLướt";
     speed.textContent = (isBull ? characters.buffalo.speed : hero.speed) + " ô/s";
     stageBadge.textContent = isCurrent ? "ĐANG SỬ DỤNG" : "CHƯA CHỌN";

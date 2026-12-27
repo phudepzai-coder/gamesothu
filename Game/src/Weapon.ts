@@ -1,5 +1,13 @@
 import { grades, type Grade } from "./Quality";
-import { bombDistance, buffalo, kit, spear, cooldown, playerRange as reach } from "./HeroKit";
+import {
+  bombDistance,
+  buffalo,
+  cooldownRate,
+  kit,
+  spear,
+  cooldown,
+  playerRange as reach,
+} from "./HeroKit";
 import { strike } from "./Skill";
 import { foxSlots } from "./GameState";
 import { revealDuration } from "./Visibility";
@@ -67,4 +75,13 @@ export function use(index: number, target: Point) {
   s.angle = a;
   weapons[slot.kind].cast(a, dist(s.pos, target), slot.grade);
   slot.remaining = cooldown(slot.kind);
+}
+export function tickCooldowns(dt: number) {
+  const step = dt * cooldownRate();
+  for (const slot of s.slots)
+    if (slot)
+      slot.remaining =
+        slot.remaining <= step + 1e-8 ? 0 : slot.remaining - step;
+  if (s.frenzy > 0)
+    s.frenzy = s.frenzy <= dt + 1e-8 ? 0 : s.frenzy - dt;
 }

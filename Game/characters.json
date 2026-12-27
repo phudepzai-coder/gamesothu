@@ -1,5 +1,10 @@
 {
-  "buffalo": { "speed": 3.6 },
+  "buffalo": {
+    "speed": 3,
+    "frenzySpeed": 3.6,
+    "frenzyDuration": 4,
+    "frenzyCooldownRate": 1.35
+  },
   "hero": {
     "speed": 4,
     "name": "Cáo",
