@@ -1,3 +1,4 @@
+import foxPortrait from "./fox.png?inline";
 import bull from "./buffalo.png?inline";
 import { buffalo, selectionKey } from "./HeroKit";
 import type { Progress, UpgradeMenu } from "./Progress";
@@ -38,6 +39,12 @@ export function mountRoster(
  #cards{position:absolute;inset:29.2% 22.45% 7.96% 22.45%;background:linear-gradient(90deg,#623419,#8c512c 8%,#8d522c 92%,#65361b);border-radius:.8cqw;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y;display:grid;grid-template-columns:repeat(4,1fr);padding:1cqw 2.45cqw 1.3cqw 1.9cqw;gap:.65cqw .37cqw}
  #cards::-webkit-scrollbar{display:none}
  #roster #cards button{position:relative;aspect-ratio:169/172;background-image:var(--roster-art);background-repeat:no-repeat;background-size:795.27% auto;transition:transform .16s;box-shadow:0 .32cqw .4cqw #36160670}
+ #roster #cards .heroCard{display:grid;grid-template-rows:70% 30%;overflow:hidden;margin:3%;width:94%;box-sizing:border-box;border:.34cqw solid #c68a52;background:linear-gradient(#bc7d44,#804221);box-shadow:0 0 0 .16cqw #4f260e,0 .3cqw .4cqw #381708;line-height:1;color:#fff6dc}
+ #cards .heroCard img{width:100%;height:100%;object-fit:cover;object-position:center 19%;display:block}
+ #cards .heroCard strong{display:grid;align-content:center;gap:.18cqw;font:900 1.43cqw/1 Arial;text-shadow:0 .13cqw .18cqw #53270e;border-top:.14cqw solid #f7c27c}
+ #cards .heroCard small{font:700 1.04cqw/1 Arial}
+ #roster #cards .heroCard[aria-pressed=true]{border-color:#94ee70;background:linear-gradient(#ffd878,#c67b24);box-shadow:0 0 0 .16cqw #35652b,0 0 .75cqw #8bff60}
+ #cards .heroCard[aria-pressed=true]::after{content:"✓ ĐÃ CHỌN";position:absolute;top:0;left:0;background:linear-gradient(#609e38,#307329);padding:.36cqw .58cqw;border-radius:0 0 .8cqw 0;font:bold .9cqw Arial;text-shadow:0 .1cqw .15cqw #143b0c}
  #roster #cards button:hover{transform:translateY(-.2cqw)}
  #roster #cards .locked{background-color:#514e49;background-size:795.27% auto;box-shadow:inset 0 0 0 .36cqw #908580}
  .locked span{position:absolute;bottom:0;display:grid;place-items:center;width:100%;height:46%;background:linear-gradient(#403b38,#29221f);border-radius:0 0 1cqw 1cqw;font:bold 1.3cqw Arial}
@@ -79,49 +86,52 @@ export function mountRoster(
       choose(isBull);
     });
   }
-  // Dùng chính các ô hình trong ảnh mẫu làm thẻ có thể bấm và cuộn.
-  for (let i = 0; i < 12; i++) {
+  // Dùng cùng khung và chỉ đánh dấu nhân vật đang chơi.
+  function heroCard(isBull: boolean) {
+    const btn = document.createElement("button");
+    btn.className = "heroCard";
+    btn.id = isBull ? "buffaloCard" : "foxCard";
+    btn.setAttribute("aria-pressed", String(buffalo === isBull));
+    const image = new Image();
+    image.alt = "";
+    image.src = isBull ? bull : foxPortrait;
+    const title = document.createElement("strong");
+    const level = document.createElement("small");
+    level.textContent = "Cấp 1";
+    title.append(isBull ? "TRÂU" : "CÁO", level);
+    btn.append(image, title);
+    btn.onclick = isBull || buffalo ? () => confirmHero(isBull) : detail.show;
+    cards.append(btn);
+    return level;
+  }
+  const badge = heroCard(false);
+  heroCard(true);
+  if (buffalo) trigger.ariaLabel = "Nhân vật Trâu";
+  for (let i = 1; i < 11; i++) {
     const btn = document.createElement("button");
     const x = [325, 500, 675, 849][i % 4],
       y = [234, 415, 595][Math.floor(i / 4)];
     btn.style.backgroundPosition =
       (x / (1344 - 169)) * 100 + "% " + (y / (756 - 172)) * 100 + "%";
-    if (i === 1) {
-      const btn = document.createElement("button");
-      btn.id = "buffaloCard";
-      btn.setAttribute("aria-label","Trâu");
-      btn.setAttribute("aria-pressed", String(buffalo));
-      btn.style.cssText = "background:linear-gradient(#fff0c6,#c87833);border:.38cqw solid #904c23;overflow:hidden;box-shadow:0 .35cqw .5cqw #301805";
-      const image = new Image();
-      image.src = bull;
-      image.style.cssText = "width:100%;height:74%;object-fit:cover;object-position:50% 23%;display:block";
-      btn.append(image, buffalo ? "✓ TRÂU" : "TRÂU");
-      btn.style.font = "bold 1.45cqw Arial";
-      btn.onclick = () => confirmHero(true);
-      cards.append(btn);
-    }
-    if (i === 11) break;
     if (i >= 8) {
       btn.className = "locked";
       btn.innerHTML = "<span>Đang khóa</span>";
       btn.onclick = () => open("Đang khóa", "Nhân vật này chưa ra mắt.");
     } else {
       btn.setAttribute("aria-label", names[i] + " · Cấp " + levels[i]);
-      btn.setAttribute("aria-pressed", String(!i && !buffalo));
+      btn.setAttribute("aria-pressed", "false");
       const portrait =
         '<div class="headshot" style="background-position:-' +
         (x + 29) +
         "px -" +
         (y + 12) +
         'px"></div>';
-      btn.onclick = i
-        ? () =>
+      btn.onclick = () =>
             open(
               names[i] + " · Cấp " + levels[i],
               portrait +
                 "Xem trước · Chưa mở chơi.<br>Chưa có chỉ số và kỹ năng chính thức.",
-            )
-        : buffalo ? () => confirmHero(false) : detail.show;
+            );
     }
     cards.append(btn);
   }
@@ -138,21 +148,8 @@ export function mountRoster(
       behavior: "smooth",
     });
   const values = page.querySelectorAll<HTMLElement>(".amount");
-  const fox = cards.querySelector<HTMLButtonElement>("button")!;
-  const badge = document.createElement("span");
-  badge.style.cssText =
-    "position:absolute;left:18%;width:64%;bottom:6.7%;font:bold 1.02cqw Arial;background:#d69746;border-radius:1cqw;color:#fff7dd;text-shadow:0 1px 2px #683214";
-  fox.append(badge);
-  if (buffalo) {
-    const overlay = document.createElement("div");
-    overlay.style.cssText = "position:absolute;left:0;top:0;width:100%;height:19%;background:#814522;border-radius:.65cqw;font:bold 1.25cqw Arial;display:grid;place-items:center";
-    overlay.textContent = "CÁO";
-    fox.append(overlay);
-    trigger.ariaLabel = "Nhân vật Trâu";
-  }
   function update() {
     badge.textContent = "Cấp " + data.fox.level;
-    fox.setAttribute("aria-label", "Cáo · " + badge.textContent);
     detail.update();
     values[0].textContent = data.gold.toLocaleString("en-US");
     values[1].textContent = data.gems.toLocaleString("en-US");
