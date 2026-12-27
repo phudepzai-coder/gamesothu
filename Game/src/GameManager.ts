@@ -31,23 +31,50 @@ renderer.toneMapping = T.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 document.body.append(renderer.domElement);
-function resize() {
-  const width =
-    renderer.domElement.clientWidth &&
-    document.documentElement.classList.contains("touch")
-      ? renderer.domElement.clientWidth
-      : innerWidth;
-  const height = document.documentElement.classList.contains("touch")
-    ? renderer.domElement.clientHeight || innerHeight
-    : innerHeight;
+let lastW = 0,
+  lastH = 0,
+  lastDpr = 0,
+  lastVw = 0,
+  lastVh = 0;
+function syncViewport() {
+  const isTouch = document.documentElement.classList.contains("touch");
+  if (isTouch && (window.scrollX || window.scrollY)) window.scrollTo(0, 0);
+  const vv = window.visualViewport;
+  const vw = Math.max(
+    1,
+    Math.round(isTouch && vv ? vv.width : innerWidth),
+  );
+  const vh = Math.max(
+    1,
+    Math.round(isTouch && vv ? vv.height : innerHeight),
+  );
+  if (vw !== lastVw || vh !== lastVh) {
+    lastVw = vw;
+    lastVh = vh;
+    document.documentElement.style.setProperty("--vw", vw + "px");
+    document.documentElement.style.setProperty("--vh", vh + "px");
+  }
+  const rect = renderer.domElement.getBoundingClientRect();
+  const width = Math.max(1, Math.round(rect.width || vw));
+  const height = Math.max(1, Math.round(rect.height || vh));
+  const dpr = Math.min(1.5, devicePixelRatio || 1);
+  if (width === lastW && height === lastH && dpr === lastDpr) return;
+  lastW = width;
+  lastH = height;
+  lastDpr = dpr;
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
-  renderer.setSize(width, height);
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(width, height, false);
 }
-resize();
-window.onresize = resize;
-window.visualViewport?.addEventListener("resize", resize);
+syncViewport();
+new ResizeObserver(syncViewport).observe(renderer.domElement);
+window.addEventListener("resize", syncViewport);
+window.addEventListener("orientationchange", syncViewport);
+document.addEventListener("fullscreenchange", syncViewport);
+document.addEventListener("webkitfullscreenchange", syncViewport);
+window.visualViewport?.addEventListener("resize", syncViewport);
+window.visualViewport?.addEventListener("scroll", syncViewport);
 bind(renderer.domElement);
 const marker = new T.Mesh(
   new T.RingGeometry(0.29, 0.36, 32),
@@ -106,6 +133,7 @@ let last = performance.now(),
   since = last,
   frames = 0;
 function frame(now: number) {
+  syncViewport();
   if (inLobby || mustRotate()) {
     resetTouch();
     lastFrame = last = since = now;

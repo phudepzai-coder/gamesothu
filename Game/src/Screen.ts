@@ -25,8 +25,15 @@ prompt.innerHTML = `
 prompt.querySelector("img")!.src = buffalo ? bull : fox;
 prompt.oncancel = (e) => e.preventDefault();
 document.body.append(prompt);
-// Chặn menu chọn chữ của Safari khi giữ hoặc kéo qua nhiều nút.
-for (const event of ["contextmenu", "selectstart", "dragstart"]) {
+// Chặn menu chọn chữ, phóng to hai ngón và trôi khung nhìn trên Safari/Chrome mobile.
+for (const event of [
+  "contextmenu",
+  "selectstart",
+  "dragstart",
+  "gesturestart",
+  "gesturechange",
+  "gestureend",
+]) {
   document.addEventListener(
     event,
     (e) => {
@@ -42,6 +49,29 @@ for (const event of ["contextmenu", "selectstart", "dragstart"]) {
     true,
   );
 }
+document.addEventListener(
+  "touchmove",
+  (e) => {
+    if (!document.documentElement.classList.contains("touch")) return;
+    if (e.touches.length > 1) {
+      e.preventDefault();
+      return;
+    }
+    const target = e.target instanceof Element ? e.target : null;
+    if (!target?.closest("#cards,#routeStrip,#panel")) e.preventDefault();
+  },
+  { passive: false, capture: true },
+);
+function pinViewport() {
+  if (
+    document.documentElement.classList.contains("touch") &&
+    (window.scrollX || window.scrollY)
+  )
+    window.scrollTo(0, 0);
+}
+window.addEventListener("scroll", pinViewport, { passive: true });
+window.visualViewport?.addEventListener("scroll", pinViewport);
+window.visualViewport?.addEventListener("resize", pinViewport);
 const portrait = matchMedia("(orientation: portrait)");
 export function syncOrientation() {
   const block =

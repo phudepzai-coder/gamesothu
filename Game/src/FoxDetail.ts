@@ -84,7 +84,7 @@ export function mountFoxDetail(
   page.style.backgroundImage = "url(" + url + ")";
   page.style.setProperty("--foxArt", page.style.backgroundImage);
   page.innerHTML = `<style>
- #foxDetail{position:relative;width:177.777778dvh;height:100%;transform:scaleX(var(--fill,1));container-type:inline-size;background-size:100% 100%;color:#fff3cd;font-family:"Segoe UI",Arial,sans-serif;text-shadow:0 .13cqw .18cqw #43200a}
+ #foxDetail{position:relative;width:min(100%,calc(var(--vh,100dvh) * 1.777778));height:min(100%,calc(var(--vw,100vw) * .5625));aspect-ratio:16/9;container-type:inline-size;background-size:100% 100%;color:#fff3cd;font-family:"Segoe UI",Arial,sans-serif;text-shadow:0 .13cqw .18cqw #43200a}
  #foxDetail [hidden]{display:none!important}
  #foxDetail .stageRoom{position:absolute;left:41.3%;top:17.8%;width:24.45%;height:55.2%;border-radius:43% 43% 7% 7% / 16% 16% 4% 4%;background:var(--art) 32% 55%/410% 165%;box-shadow:inset 0 0 0 .65cqw #603217,inset 0 0 1.3cqw 1cqw #32160688,0 0 0 .24cqw #ad7042}
  #foxDetail .foxDance{left:53.5%!important;top:14%!important;width:21.9cqw!important;z-index:1}

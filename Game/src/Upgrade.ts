@@ -38,7 +38,7 @@ export function mountUpgrade(
   );
   page.style.setProperty("--tree", "url(" + url + ")");
   page.innerHTML = `<style>
-#upgradeTree{position:relative;width:177.777778dvh;height:100%;transform:scaleX(var(--fill,1));container-type:inline-size;background:var(--tree) center/100% 100%;color:#fff5d6;font:700 1.25cqw "Segoe UI",Arial,sans-serif;text-shadow:0 .14cqw .2cqw #321605;overflow:hidden}
+#upgradeTree{position:relative;width:min(100%,calc(var(--vh,100dvh) * 1.777778));height:min(100%,calc(var(--vw,100vw) * .5625));aspect-ratio:16/9;container-type:inline-size;background:var(--tree) center/100% 100%;color:#fff5d6;font:700 1.25cqw "Segoe UI",Arial,sans-serif;text-shadow:0 .14cqw .2cqw #321605;overflow:hidden}
 #upgradeTree button{cursor:pointer;position:absolute;padding:0;border:0;color:inherit;font:inherit;background:transparent;text-shadow:inherit;border-radius:.8cqw}
 #upgradeTree button:hover,#upgradeTree button:focus-visible{filter:brightness(1.18);outline:.16cqw solid #ffe487}
 #upgradeTree .side{left:1.6%;height:14.3%;width:10.8%}
