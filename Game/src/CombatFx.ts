@@ -1,4 +1,5 @@
 import { buffalo, playerRange, spear } from "./HeroKit";
+import { cell, tile } from "./MapLoader";
 import * as T from "three";
 import { state as s, type Shot, type Kind } from "./GameState";
 import { effects } from "./FxEvents";
@@ -200,6 +201,54 @@ effects.tick = (dt) => {
       t.done = clock;
       if (t.kind === "Bomb") {
         const radius = cfg.types.Bomb.radius;
+        if ("~r".includes(tile(cell(p.x, p.z)))) {
+          const surface = a.set(p.x, -0.14, p.z);
+          for (let j = 0; j < 7; j++) {
+            const ang = (j * Math.PI * 2) / 7 + Math.random() * 0.4;
+            const spread = j === 0 ? 0.2 : 1.0 + Math.random() * 1.1;
+            piece(
+              surface,
+              g,
+              "geyser",
+              0.7 + Math.random() * 0.16,
+              j === 0 ? 0.56 : 0.36 + Math.random() * 0.14,
+              Math.sin(ang) * spread,
+              (j === 0 ? 10.6 : 7.8) + Math.random() * 2.2,
+              Math.cos(ang) * spread,
+            );
+          }
+          const drops = Math.round(40 * Math.max(0.5, tuning.particles));
+          for (let j = 0; j < drops; j++) {
+            const ang = (j * Math.PI * 2) / drops + (Math.random() - 0.5) * 0.25;
+            const spd = 2.0 + Math.random() * 4.8;
+            piece(
+              surface,
+              g,
+              "water",
+              0.62 + Math.random() * 0.3,
+              0.095 + Math.random() * 0.08,
+              Math.sin(ang) * spd,
+              5.8 + Math.random() * 4.2,
+              Math.cos(ang) * spd,
+            );
+          }
+          piece(surface, g, "ripple", 0.68, radius * 1.35);
+          piece(surface, g, "ripple", 0.86, radius * 1.05);
+          for (let j = 0; j < 9; j++) {
+            const ang = (j * Math.PI * 2) / 9 + Math.random() * 0.3;
+            const spd = 1.6 + Math.random() * 2.2;
+            piece(
+              surface,
+              g,
+              "mist",
+              0.66 + Math.random() * 0.18,
+              0.68 + Math.random() * 0.3,
+              Math.sin(ang) * spd,
+              2.4 + Math.random() * 1.4,
+              Math.cos(ang) * spd,
+            );
+          }
+        }
         piece(pt, g, "blast", 0.46, radius);
         if (g === "bronze") {
           for(let j=0;j<9;j++) {
@@ -403,6 +452,10 @@ function ribbon(t: Trail) {
   strip(p1, head, 0.04, 0, c.core, 1);
 }
 const smoke = new T.Color(0x746d70);
+const waterRim = new T.Color(0x1680be);
+const waterDeep = new T.Color(0x3bc8f5);
+const waterBright = new T.Color(0xa6f6ff);
+const waterFoam = new T.Color(0xf6ffff);
 function particles() {
   for (const q of pieces) {
     const age = renderTime - q.start;
@@ -413,6 +466,48 @@ function particles() {
       r = q.size;
     a.copy(q.pos).addScaledVector(q.speed, age);
     switch (q.type) {
+      case "geyser": {
+        a.y = Math.max(-0.14, q.pos.y + q.speed.y * age - 6.2 * age * age);
+        b.set(
+          q.pos.x + q.speed.x * age * 0.38,
+          -0.14,
+          q.pos.z + q.speed.z * age * 0.38,
+        );
+        const w = r * (0.48 + 0.75 * Math.sin(u * Math.PI));
+        strip(b, a, w * 1.25, w * 0.62, waterRim, f * 0.75, f * 0.55);
+        strip(b, a, w * 0.85, w * 0.42, waterDeep, f * 0.9, f * 0.75);
+        strip(b, a, w * 0.42, w * 0.2, waterFoam, f * 0.96, f * 0.9);
+        spot(a, r * (0.72 + 0.6 * u), waterRim, f * 0.62);
+        spot(a, r * (0.55 + 0.45 * u), waterFoam, f * 0.95);
+        break;
+      }
+      case "water": {
+        a.y = q.pos.y + q.speed.y * age - 6.8 * age * age;
+        if (a.y < -0.22) break;
+        const stepBack = Math.min(age, 0.065);
+        b.set(
+          a.x - q.speed.x * stepBack,
+          a.y - (q.speed.y - 13.6 * age) * stepBack,
+          a.z - q.speed.z * stepBack,
+        );
+        strip(a, b, r * 1.25, 0, waterRim, f * 0.85, 0);
+        strip(a, b, r * 0.82, 0, waterBright, f * 0.96, 0);
+        spot(a, r * 1.55, waterRim, f * 0.75);
+        spot(a, r * 1.15, waterFoam, f * 0.98);
+        break;
+      }
+      case "ripple": {
+        const s1 = Math.sqrt(u);
+        spot(q.pos, r * 0.78 * (0.35 + 0.65 * s1), waterDeep, f * 0.3, true);
+        wave(q.pos, r * (0.18 + 0.82 * s1), waterFoam, f * 0.95);
+        wave(q.pos, r * (0.08 + 0.68 * s1), waterBright, f * 0.72);
+        break;
+      }
+      case "mist": {
+        a.y = Math.max(-0.1, q.pos.y + q.speed.y * age - 2.6 * age * age);
+        spot(a, r * (0.5 + 0.88 * u), waterFoam, 0.52 * f);
+        break;
+      }
       case "blast": {
         const radius = (r - 0.05) * Math.sqrt(Math.min(1, age / 0.3));
         spot(a, r, c.main, f * 0.24, true);

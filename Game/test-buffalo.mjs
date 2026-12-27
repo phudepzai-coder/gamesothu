@@ -115,8 +115,43 @@ try {
   assert.equal(moveSpeed(), 3);
   assert.equal(cooldownRate(), 1);
 
+  // 6. Cầu rộng 3 ô và trên cầu không thể đi/lướt/bị đẩy xuống nước.
+  const { tile, cell } = await load("MapLoader");
+  const { clear, route } = await load("Pathfinding");
+  const { impact, updateForces } = await load("Momentum");
+  // Kiểm tra cầu ở y = 44, 45, 46 quanh x = 53 (sông Tây, cả Bắc y=43 lẫn Nam y=47 đều là sông r)
+  assert.equal(tile(cell(53, 44)), "B");
+  assert.equal(tile(cell(53, 45)), "B");
+  assert.equal(tile(cell(53, 46)), "B");
+  assert.equal(tile(cell(53, 43)), "r");
+  assert.equal(tile(cell(53, 47)), "r");
+  // Di chuyển giữa 3 làn cầu bình thường
+  assert.equal(clear({ x: 53, z: 44 }, { x: 53, z: 46 }), true);
+  // Chặn bước từ cầu xuống sông (cả hướng Bắc lẫn Nam)
+  assert.equal(clear({ x: 53, z: 44 }, { x: 53, z: 43 }), false);
+  assert.equal(clear({ x: 53, z: 46 }, { x: 53, z: 47 }), false);
+  assert.equal(clear({ x: 53, z: 43 }, { x: 53, z: 44 }), false);
+  // Cho phép đạn bay qua lan can (overRail = true)
+  assert.equal(clear({ x: 53, z: 44 }, { x: 53, z: 43 }, true), true);
+  // Lướt/Húc từ mép cầu hướng ra sông không rơi xuống nước
+  s.pos = { x: 53, z: 46 };
+  s.cooldown = 0;
+  s.dash = null;
+  dash({ x: 53, z: 49 });
+  for (let i = 0; i < 40; i++) move(1 / 60);
+  assert.equal(tile(cell(s.pos.x, s.pos.z)), "B");
+  // Đẩy lùi hướng ra sông cũng bị lan can chặn lại trên cầu
+  resetMotion(s);
+  s.pos = { x: 53, z: 46 };
+  impact(null, 0, 1, 1.2);
+  for (let i = 0; i < 30; i++) updateForces(1 / 60);
+  assert.equal(tile(cell(s.pos.x, s.pos.z)), "B");
+  // Tìm đường từ cầu tới ô sông phải đi vòng qua đầu cầu, không bước thẳng qua lan can
+  const detour = route({ x: 53, z: 46 }, { x: 53, z: 47 });
+  assert(detour.length > 2);
+
   console.log(
-    "OK: Buffalo roll ranges (7/8/9/10), roll speed 3.4, slow base speed 3.0, Frenzy passive (+speed & faster cooldowns)",
+    "OK: Buffalo roll ranges (7/8/9/10), roll speed 3.4, slow base speed 3.0, Frenzy passive (+speed & faster cooldowns), 3-tile bridges & railing block",
   );
 } finally {
   await v.close();

@@ -19,7 +19,7 @@ for (let y = 0; y < H; y++)
       (a) => Math.abs(x - Math.round(a)) <= 2,
     );
     const road = [21, 45, 69].includes(y);
-    if (river) t = road ? "B" : "r";
+    if (river) t = "r";
     else if (road || [34, 82, 137].includes(x)) t = "=";
     else if (t === ".") {
       const v = Math.hypot(x - 135, (y - 33) * 1.2);
@@ -31,6 +31,22 @@ for (let y = 0; y < H; y++)
     }
     grid[y][x] = t;
   }
+// Mở rộng cả 6 cây cầu thành 3 ô thẳng hàng, dọn sẵn lối lên xuống hai đầu cầu.
+for (const ry of [21, 45, 69]) {
+  for (const centerFn of [
+    (y) => 52 + 6 * Math.sin(y / 7),
+    (y) => 108 + 5 * Math.sin(y / 6),
+  ]) {
+    const centers = [ry - 1, ry, ry + 1].map((y) => Math.round(centerFn(y)));
+    const x0 = Math.min(...centers) - 2;
+    const x1 = Math.max(...centers) + 2;
+    for (let y = ry - 1; y <= ry + 1; y++) {
+      for (let x = x0; x <= x1; x++) grid[y][x] = "B";
+      if (grid[y][x0 - 1] !== "~") grid[y][x0 - 1] = "=";
+      if (grid[y][x1 + 1] !== "~") grid[y][x1 + 1] = "=";
+    }
+  }
+}
 // Các khu dân cư có lối ra thông thoáng.
 const land = (x, y) => ".SN".includes(at(x, y));
 const houses = [];

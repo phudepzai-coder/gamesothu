@@ -102,7 +102,7 @@ export function villagers(dt: number) {
       s.testing ||
       s.grace > 0 ||
       hidden(s.pos, s.reveal, b) ||
-      !clear(b, s.pos)
+      !clear(b, s.pos, true)
     ) {
       b.cd = Math.max(cfg.bot.reactionSeconds, b.cd - dt);
       if (b.think > 0) b.path.length = 0;
@@ -187,7 +187,7 @@ function updateBoss(b: Boss, dt: number) {
     d <= (b.alert > 0 ? reach("Bow", b.grade) : c.sight) &&
     dist(b.home, s.pos) < c.leash &&
     !hidden(s.pos, s.reveal, b) &&
-    clear(b, s.pos);
+    clear(b, s.pos, true);
   if (b.windup > 0) {
     b.windup = Math.max(0, b.windup - dt);
     if (!b.windup && !inWater(b)) {

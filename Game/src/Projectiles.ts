@@ -113,7 +113,7 @@ export function advance(dt: number) {
     while (p.active && p.travel < end) {
       const next = Math.min(end, p.travel + cfg.targetRadius / 3);
       const q = { x: p.ox + p.dx * next, z: p.oz + p.dz * next };
-      if (!clear(p, q)) {
+      if (!clear(p, q, true)) {
         p.active = false;
         break;
       }

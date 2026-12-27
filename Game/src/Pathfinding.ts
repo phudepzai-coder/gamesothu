@@ -6,14 +6,19 @@ export const id = (p: Point) => cell(p.x, p.z);
 // Ô cầu B vẫn cho phép chiến đấu.
 export const inWater = (p: Point) => tile(id(p)) === "r";
 export const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
-function legal(a: number, b: number) {
-  if (!edge(a, b)) return false;
+function legal(a: number, b: number, overRail = false) {
+  if (!edge(a, b, overRail)) return false;
   const c = Z(a) * WIDTH + X(b),
     d = Z(b) * WIDTH + X(a);
-  return edge(a, c) && edge(c, b) && edge(a, d) && edge(d, b);
+  return (
+    edge(a, c, overRail) &&
+    edge(c, b, overRail) &&
+    edge(a, d, overRail) &&
+    edge(d, b, overRail)
+  );
 }
 // Duyệt từng biên ô mà đoạn thẳng cắt qua, kiểm tra cả hai bên tại góc.
-export function clear(a: Point, b: Point) {
+export function clear(a: Point, b: Point, overRail = false) {
   let n = id(a);
   const dx = b.x - a.x,
     dz = b.z - a.z,
@@ -23,7 +28,7 @@ export function clear(a: Point, b: Point) {
     const u = s && X(n) !== X(id(b)) ? (X(n) + s * 0.5 - a.x) / dx : Infinity,
       v = t && Z(n) !== Z(id(b)) ? (Z(n) + t * 0.5 - a.z) / dz : Infinity;
     const next = n + (u <= v + 1e-9 ? s : 0) + (v <= u + 1e-9 ? t * WIDTH : 0);
-    if (!legal(n, next)) return false;
+    if (!legal(n, next, overRail)) return false;
     n = next;
   }
   return true;

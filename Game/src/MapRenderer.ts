@@ -82,9 +82,13 @@ for (let i = 0; i < WIDTH * HEIGHT; i++) {
     if (t != "B") continue;
     for (let a = -1; a <= 1; a++)
       add(x + a * 0.333, 0, z, 0.31, 0.1, 1, 0xcd8847);
+    const eastEnd = tile(i + 1) !== "B";
     for (const a of [-1, 1]) {
+      if (tile(i + a * WIDTH) === "B") continue;
       add(x, 0.32, z + a * 0.46, 1, 0.07, 0.07, wood);
+      add(x, 0.17, z + a * 0.46, 1, 0.05, 0.05, wood);
       add(x - 0.42, 0.14, z + a * 0.46, 0.13, 0.7, 0.13, wood);
+      if (eastEnd) add(x + 0.42, 0.14, z + a * 0.46, 0.13, 0.7, 0.13, wood);
     }
     continue;
   }

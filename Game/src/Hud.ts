@@ -12,7 +12,7 @@ import * as T from "three";
 import cfg from "../weapons.json";
 import { state as s } from "./GameState";
 import { scene } from "./MapRenderer";
-import { X, Z } from "./MapLoader";
+import { X, Z, tile, cell } from "./MapLoader";
 
 import { cursor } from "./Input";
 const defs = cfg.types;
@@ -275,9 +275,13 @@ export function hud(now: number) {
     const { body: m, shadow } = visuals[i];
     if (p.active && p.kind === "Explosion") {
       shadow.visible = false;
-      m.position.set(p.x, 0.66 + p.age*1.5, p.z);
+      m.position.set(p.x, 0.66 + p.age * 1.5, p.z);
       m.material.rotation = 0;
-      drawBlast(m,p.grade,p.age);
+      drawBlast(m, p.grade, p.age);
+      if ("~r".includes(tile(cell(p.x, p.z)))) {
+        m.material.opacity *= 0.42;
+        m.scale.multiplyScalar(0.72);
+      }
       return;
     }
     m.visible = shadow.visible = p.active && p.kind === "Bomb";

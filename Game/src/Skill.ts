@@ -11,7 +11,8 @@ const skill = buffalo ? charge : hero.dash;
 export function strike(radius: number, damage: number) {
   for (const list of [s.targets, s.bots, s.bosses]) {
     for (const t of list) {
-      if (t.hp <= 0 || dist(s.pos, t) > radius || !clear(s.pos,t)) continue;
+      if (t.hp <= 0 || dist(s.pos, t) > radius || !clear(s.pos, t, true))
+        continue;
       t.hp = Math.max(0, t.hp - damage);
       excite();
       const a = Math.atan2(t.x - s.pos.x, t.z - s.pos.z);

@@ -34,8 +34,13 @@ if (starts.length !== 50 || home.size !== raw.split("R").length - 1)
   throw Error("Thiếu P hoặc mái không có cửa");
 export const walk = (i: number) =>
   ".,=BrfKWPCGDASN".includes(tile(i)) || home.has(i);
-export function edge(a: number, b: number) {
+export function edge(a: number, b: number, overRail = false) {
   if (!walk(b) || Math.abs(X(a) - X(b)) > 1) return false;
+  const ta = tile(a),
+    tb = tile(b);
+  // Cầu chỉ lên xuống ở hai đầu Đông-Tây, chặn rẽ ngang qua lan can xuống nước.
+  if (!overRail && ta !== tb && (ta === "B" || tb === "B") && Z(a) !== Z(b))
+    return false;
   const u = home.get(a),
     v = home.get(b);
   return u === v || u === b || v === a;

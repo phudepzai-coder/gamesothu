@@ -175,7 +175,7 @@ function target(index: number) {
         b.hp > 0 &&
         d <= range &&
         !hidden(b, b.reveal, s.pos) &&
-        clear(s.pos, b)
+        clear(s.pos, b, true)
       ) {
         nearest = b;
         range = d;
