@@ -28,7 +28,7 @@ export function mountModes(root: HTMLElement) {
  #modes article{margin:0 .8cqw;border-radius:2.3cqw;background:repeating-linear-gradient(4deg,#ffffff04 0 2px,transparent 2px 15px),linear-gradient(120deg,#995c33,#7d4420 55%,#9a5b2f);box-shadow:0 .8cqw 2cqw #1f080593,inset 0 0 0 .37cqw #542711,inset 0 0 0 .7cqw #bb7b49;padding-bottom:3.6cqw}
  #modes h2{position:relative;text-align:center;margin:0 -.8cqw;padding:1.8cqw 0 1.4cqw;font:900 3.5cqw Arial;text-shadow:0 .24cqw .2cqw #552807;background:linear-gradient(#bb8050,#9c5d33);border-radius:2cqw;border:.4cqw solid #653419;box-shadow:inset 0 0 0 .3cqw #dea26a,0 .6cqw .75cqw #47200888}
  #modes small{color:#ffda9e;font:bold 1.9cqw Arial;letter-spacing:.24cqw;margin:.35cqw 0 0}
- #modes button{cursor:pointer;font-family:Arial;border:0}
+ #modes button{cursor:pointer;font-family:"Segoe UI",Arial,sans-serif;border:0}
  #modes #closeModes{position:absolute;right:1.9cqw;top:1.2cqw;background:none;font:bold 6cqw/1 Arial;color:#592b12;text-shadow:0 .2cqw #eeb87c}
  #modes nav{display:grid;grid-template-columns:repeat(3,1fr);gap:2.8cqw;margin:4.5cqw 4.2cqw 3.8cqw}
  #modes .choice{position:relative;background:linear-gradient(#fff1d7,#f8e7c9);color:#442711;border-radius:2cqw;padding:1cqw 1cqw 1.8cqw;box-shadow:0 .55cqw .7cqw #35150988,inset 0 0 0 .26cqw #ffe9be;font-size:1.64cqw;transition:transform .15s}

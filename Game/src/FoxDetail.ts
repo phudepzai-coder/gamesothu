@@ -18,10 +18,46 @@ import {
   type UpgradeMenu,
 } from "./Progress";
 import art from "./fox-detail.png?inline";
-import { hero } from "../characters.json";
+import bullImg from "./buffalo.png?inline";
+import foxImg from "./fox.png?inline";
+import characters from "../characters.json";
 import cfg from "../weapons.json";
 import { foxSlots, state, type Kind } from "./GameState";
-import { grades, type Grade, totalDamage, reach } from "./Quality";
+import { grades, type Grade, totalDamage } from "./Quality";
+import { buffalo as activeBuffalo, spear, charge } from "./HeroKit";
+
+const { hero } = characters;
+
+function heroRange(isBull: boolean, k: Kind, g: Grade) {
+  const step = grades[g].step;
+  if (isBull) {
+    if (k === "Bomb")
+      return g === "ultimate"
+        ? cfg.player.buffalo.ultimateRollRange
+        : cfg.player.buffalo.rollRange;
+    const base = k === "Bow" ? spear.range : cfg.player.buffalo.shotRange;
+    return base * (1 + step * cfg.rangeStep);
+  }
+  if (k === "Bow") return cfg.player.fox.bowRange + step * cfg.player.fox.bowStep;
+  if (k === "Shotgun")
+    return cfg.player.fox.shotRange + step * cfg.player.fox.shotStep;
+  return cfg.types.Bomb.range * (1 + step * cfg.rangeStep);
+}
+
+function heroDamage(isBull: boolean, k: Kind, g: Grade, rank: number) {
+  if (isBull && k === "Bow") return spear.damage + cfg.damageStep * grades[g].step;
+  return totalDamage(k, g, isBull ? 1 : rank);
+}
+
+function heroWeaponLabel(isBull: boolean, k: Kind) {
+  if (isBull && k === "Bow") return "Giáo";
+  if (isBull && k === "Bomb") return "Bom lăn";
+  return cfg.types[k].name;
+}
+
+function heroCooldown(isBull: boolean, k: Kind) {
+  return isBull && k === "Bow" ? spear.cooldown : cfg.types[k].cooldown;
+}
 
 export function mountFoxDetail(
   root: HTMLElement,
@@ -31,11 +67,14 @@ export function mountFoxDetail(
   open: (title: string, content: string) => void,
   reward: (i: number) => void,
   skins: () => void,
+  selectHero: (isBull: boolean) => void,
 ) {
+  let viewingBuffalo = activeBuffalo;
   const page = document.createElement("div");
   page.id = "foxDetail";
   page.hidden = true;
-  page.setAttribute("aria-label", "Thông tin Cáo");
+  page.dataset.hero = viewingBuffalo ? "buffalo" : "fox";
+  page.setAttribute("aria-label", "Thông tin nhân vật");
   const url = URL.createObjectURL(
     new Blob(
       [Uint8Array.from(atob(art.split(",")[1]), (c) => c.charCodeAt(0))],
@@ -45,29 +84,37 @@ export function mountFoxDetail(
   page.style.backgroundImage = "url(" + url + ")";
   page.style.setProperty("--foxArt", page.style.backgroundImage);
   page.innerHTML = `<style>
- #foxDetail{position:relative;width:177.777778dvh;height:100%;transform:scaleX(var(--fill,1));container-type:inline-size;background-size:100% 100%;color:#fff3cd;text-shadow:0 .13cqw .18cqw #43200a}
+ #foxDetail{position:relative;width:177.777778dvh;height:100%;transform:scaleX(var(--fill,1));container-type:inline-size;background-size:100% 100%;color:#fff3cd;font-family:"Segoe UI",Arial,sans-serif;text-shadow:0 .13cqw .18cqw #43200a}
+ #foxDetail [hidden]{display:none!important}
  #foxDetail .stageRoom{position:absolute;left:41.3%;top:17.8%;width:24.45%;height:55.2%;border-radius:43% 43% 7% 7% / 16% 16% 4% 4%;background:var(--art) 32% 55%/410% 165%;box-shadow:inset 0 0 0 .65cqw #603217,inset 0 0 1.3cqw 1cqw #32160688,0 0 0 .24cqw #ad7042}
  #foxDetail .foxDance{left:53.5%!important;top:14%!important;width:21.9cqw!important;z-index:1}
  #foxDetail .foxShadow{left:46%!important;top:70%!important;width:15%!important;z-index:1}
+ #foxDetail .bullStage{position:absolute;left:53.5%;top:17%;height:60%;transform:translateX(-50%);pointer-events:none;z-index:2;filter:drop-shadow(0 .4cqw .5cqw #2e120588)}
+ #foxDetail .foxStatic{position:absolute;left:53.5%;top:22%;width:18.5cqw;aspect-ratio:1;transform:translateX(-50%);border-radius:16%;border:.32cqw solid #f0bc6b;box-shadow:0 .4cqw .9cqw #28100499;object-fit:cover;object-position:50% 12%;pointer-events:none;z-index:2}
+ #foxDetail .heroBanner{position:absolute;left:18.1%;top:11.6%;width:22.4%;height:15.2%;border-radius:1cqw;background:linear-gradient(180deg,#8d522c,#69381a);border:.2cqw solid #c78b4d;box-shadow:inset 0 .14cqw 0 #ffe09e55,0 .3cqw .6cqw #2b120677;display:grid;align-content:center;padding:0 1.1cqw;box-sizing:border-box;pointer-events:none;z-index:2}
+ #foxDetail .heroBanner strong{font:900 2.55cqw/1.05 "Segoe UI",Arial,sans-serif;color:#ffe494;letter-spacing:.04cqw}
+ #foxDetail .heroBanner span{font:700 1.18cqw/1.25 "Segoe UI",Arial,sans-serif;color:#f8dbb0;margin-top:.25cqw}
  #foxDetail::before{content:"";position:absolute;top:0;left:0;width:8%;height:15%;background:var(--foxArt) -12.1cqw top/149cqw 56.25cqw}
- #foxDetail #foxDetailBack{left:86.3%!important;top:1.6%!important;width:13.7%!important;height:9.7%!important;background:linear-gradient(120deg,#784426,#4c2613);font:bold 1.15cqw Arial;grid-template-columns:42% 58%;box-shadow:inset 0 0 0 .15cqw #a66c3d,0 .2cqw .55cqw #2b1309}
+ #foxDetail #foxDetailBack{left:86.3%!important;top:1.6%!important;width:13.7%!important;height:9.7%!important;background:linear-gradient(120deg,#784426,#4c2613);font:bold 1.15cqw "Segoe UI",Arial,sans-serif;grid-template-columns:42% 58%;box-shadow:inset 0 0 0 .15cqw #a66c3d,0 .2cqw .55cqw #2b1309}
  .shopArrow{display:block;width:4cqw;height:3.95cqw;border-radius:.8cqw;background:var(--shop-art) -93.37cqw -3.2cqw/100cqw 56.25cqw}
- #foxDetail button,#foxDetail .value{position:absolute;padding:0;box-sizing:border-box;border:0;border-radius:.55cqw;display:grid;place-items:center;background:transparent;font:bold 1.45cqw Arial;color:inherit;text-shadow:inherit}
+ #foxDetail button,#foxDetail .value{position:absolute;padding:0;box-sizing:border-box;border:0;border-radius:.55cqw;display:grid;place-items:center;background:transparent;font:bold 1.45cqw "Segoe UI",Arial,sans-serif;color:inherit;text-shadow:inherit}
  #foxDetail button{cursor:pointer}
  #foxDetail button:hover,#foxDetail button:focus-visible{outline:.18cqw solid #fff2a6;box-shadow:0 0 .9cqw #ffc954,inset 0 0 1.2cqw #ffcb5555}
  #foxDetail .value{background:linear-gradient(#794526,#58301a);pointer-events:none}
  #foxDetail .paper{color:#603513;background:linear-gradient(100deg,#f8dfaf,#f6e4bf);font-size:1.22cqw;text-shadow:none;justify-content:start;padding-left:.3cqw}
- #foxDetail .stat{font:900 1.54cqw Arial;justify-content:end;padding-right:.36cqw}
- #foxDetail .weapon{background:linear-gradient(115deg,#764223,#a8683a 54%,#784124);box-shadow:inset 0 0 .42cqw #512811;border:.14cqw solid #d59b63;grid-template-rows:58% 21% 18%;font:900 1.3cqw Arial}
+ #foxDetail .stat{font:900 1.54cqw "Segoe UI",Arial,sans-serif;justify-content:end;padding-right:.36cqw}
+ #foxDetail .weapon{background:linear-gradient(115deg,#764223,#a8683a 54%,#784124);box-shadow:inset 0 0 .42cqw #512811;border:.14cqw solid #d59b63;grid-template-rows:58% 21% 18%;font:900 1.25cqw "Segoe UI",Arial,sans-serif}
  #foxDetail .weapon i{background-position:center;background-repeat:no-repeat;background-size:contain;width:90%;height:98%;filter:drop-shadow(0 .2cqw .12cqw #321805aa)}
- #foxDetail .weapon small{font-size:.97cqw;color:#ffda95}
- #panel p b{color:#346423}#panel p small{color:#754221;font:13px Arial;letter-spacing:normal}
+ #foxDetail .weapon small{font-size:.95cqw;color:#ffda95}
+ #foxDetail #selectAction.pick{border:.24cqw solid #5a3410;border-radius:1.15cqw;background:linear-gradient(#ffcb53,#f4881e 72%,#d76114);box-shadow:inset 0 0 0 .22cqw #ffed87,0 .3cqw .6cqw #2e120499;color:#fffdf4;font:900 1.8cqw/1.05 "Segoe UI",Arial,sans-serif;text-shadow:0 .14cqw .2cqw #7c350c;align-content:center}
+ #foxDetail #selectAction.pick small{font:700 1.02cqw/1 "Segoe UI",Arial,sans-serif;color:#fff2c2;margin-top:.2cqw}
+ #panel p b{color:#346423}#panel p small{color:#754221;font:13px "Segoe UI",Arial,sans-serif;letter-spacing:normal}
  #panel:has(#miniUpgrades){width:min(385px,84vw);padding:14px;max-height:83dvh;overflow:auto}
  #panel:has(#miniUpgrades) h2{font-size:20px;margin:0}
  #panel:has(#miniUpgrades) p{margin:5px 0}
- #miniUpgrades strong{color:#693817;font:bold 18px Arial;letter-spacing:normal}
+ #miniUpgrades strong{color:#693817;font:bold 18px "Segoe UI",Arial,sans-serif;letter-spacing:normal}
  #miniUpgrades .miniRow{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:4px 0}
- #panel .miniRow button{margin:0;padding:5px 2px;font:bold 13px/1.45 Arial}
+ #panel .miniRow button{margin:0;padding:5px 2px;font:bold 13px/1.45 "Segoe UI",Arial,sans-serif}
  #panel .miniRow button span{color:#ffe19d}
  #panel .miniRow button.done{background:#326835;filter:none}
  #panel .miniRow i{display:block;height:46px;background:center/contain no-repeat}
@@ -84,8 +131,47 @@ export function mountFoxDetail(
  #foxDetail .emptyGear{background:linear-gradient(165deg,#ac7545,#82512d 52%,#694024);border:.21cqw solid #593015;box-shadow:inset 0 0 0 .13cqw #dfa562,inset 0 0 1.2cqw #47210d,0 .2cqw .45cqw #47210d77;border-radius:1cqw;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:.3cqw 1cqw}
  #foxDetail .emptyGear i{width:25%;height:44%;display:grid;place-items:center;background:linear-gradient(#ffdf89,#aa6425 55%,#f8bd53);clip-path:polygon(50% 0,100% 24%,100% 76%,50% 100%,0 76%,0 24%)}
  #foxDetail .emptyGear i::before{content:"";width:89%;height:89%;clip-path:inherit;background:linear-gradient(#432311,#724325)}
- </style><div class="stageRoom"></div>`;
+ </style><div class="stageRoom"></div><div class="heroBanner" hidden><strong>TRÂU / BUFFALO</strong><span>Chiến Binh / Iron Charger</span></div>`;
   root.append(page);
+
+  const bullStage = document.createElement("canvas");
+  bullStage.className = "bullStage";
+  bullStage.width = 864;
+  bullStage.height = 1152;
+  bullStage.hidden = true;
+  const bullLoader = new Image();
+  bullLoader.onload = () => {
+    const ctx = bullStage.getContext("2d")!;
+    ctx.drawImage(bullLoader, 0, 0, 864, 1152);
+    const frame = ctx.getImageData(0, 0, 864, 1152);
+    const pixels = frame.data;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const y = Math.floor(i / (4 * 864));
+      const threshold = y > 900 ? 145 : 183;
+      if (y < 106 || y > 1077) pixels[i + 3] = 0;
+      else if (
+        pixels[i] > 181 &&
+        pixels[i + 1] > 164 &&
+        pixels[i] - pixels[i + 2] < 54
+      )
+        pixels[i + 3] = Math.max(
+          0,
+          Math.min(255, (threshold + 18 - pixels[i + 2]) * 14),
+        );
+    }
+    ctx.putImageData(frame, 0, 0);
+  };
+  bullLoader.src = bullImg;
+
+  const foxStatic = document.createElement("img");
+  foxStatic.className = "foxStatic";
+  foxStatic.alt = "Cáo";
+  foxStatic.src = foxImg;
+  foxStatic.hidden = true;
+  page.append(bullStage, foxStatic);
+
+  const heroBanner = page.querySelector<HTMLElement>(".heroBanner")!;
+
   // Tọa độ trên ảnh 1344 × 756, vùng chạm và chữ co giãn cùng ảnh.
   function box(
     x: number,
@@ -118,18 +204,35 @@ export function mountFoxDetail(
   exit.innerHTML = '<i class="shopArrow"></i><span>QUAY LẠI<br>BACK</span>';
   const coins = box(876, 31, 68, 32, ""),
     gems = box(1044, 31, 70, 32, "");
-  box(943, 25, 42, 45, "Nhận xu", () => reward(0));
-  box(1114, 25, 40, 45, "Nhận kim cương", () => reward(1));
+  box(943, 25, 42, 45, "Nhận thêm vàng", () => reward(0));
+  box(1114, 25, 40, 45, "Nhận thêm kim cương", () => reward(1));
   const summary = () =>
-    open(
-      "Cáo · Cấp " + data.fox.level,
-      "100 HP · 4 ô/giây trên cạn · 2 ô/giây dưới nước.<br>Nhặt nhanh cả vũ khí và hộp máu. Bấm từng vũ khí để xem các phẩm chất.",
-    );
-  const stat = (k: Kind, g: Grade, rank = data.fox.weapons[k]) =>
-    totalDamage(k, g, rank).toLocaleString("vi-VN", {
+    viewingBuffalo
+      ? open(
+          "Trâu · Cấp 1",
+          `100 HP · ${characters.buffalo.speed} ô/giây trên cạn · ${(characters.buffalo.speed / 2).toFixed(1)} ô/giây dưới nước.<br>Bộ vũ khí cận chiến & đẩy lùi mạnh: Giáo 360°, Bom lăn, Shotgun 72°.`,
+        )
+      : open(
+          "Cáo · Cấp " + data.fox.level,
+          "100 HP · 4 ô/giây trên cạn · 2 ô/giây dưới nước.<br>Nhặt nhanh cả vũ khí và hộp máu. Bấm từng vũ khí để xem các phẩm chất.",
+        );
+  const stat = (
+    k: Kind,
+    g: Grade,
+    rank = data.fox.weapons[k],
+    isBull = viewingBuffalo,
+  ) =>
+    heroDamage(isBull, k, g, rank).toLocaleString("vi-VN", {
       maximumFractionDigits: 1,
     });
   const upgrade = () => {
+    if (viewingBuffalo) {
+      open(
+        "Trâu · Nâng cấp",
+        "Lộ trình nâng cấp cho Trâu sẽ sớm ra mắt.<br>Hiện tại bạn có thể nâng cấp Cáo từ cấp 1 đến cấp 20.",
+      );
+      return;
+    }
     const p = data.fox,
       level = p.level,
       cost = required(p);
@@ -205,8 +308,8 @@ export function mountFoxDetail(
           " · C" +
           p.weapons[k] +
           "<br><span>" +
-          stat(k, g) +
-          (done ? " ST" : " → " + stat(k, g, level + 1)) +
+          stat(k, g, p.weapons[k], false) +
+          (done ? " ST" : " → " + stat(k, g, level + 1, false)) +
           "</span><br>" +
           (done ? "✓ Đã nâng" : fmt(amount) + " vàng");
         button.onclick = () => {
@@ -266,18 +369,24 @@ export function mountFoxDetail(
       menu.option("Quay lại", upgrade);
     });
   };
-  const items = () =>
+  const items = () => {
+    const level = viewingBuffalo ? 1 : data.fox.level;
     open(
       "Vật phẩm",
-      `Hộp máu đang mang · ${state.medkits}/${cfg.medkitLimit}<br>Mỗi hộp hồi tối đa ${cfg.heal} HP. Có thể dùng khi đang di chuyển.<br>Đã mở ${gearLevels.filter((n) => data.fox.level >= n).length}/4 ô trang bị. Các ô vẫn để trống.<br>Điểm kỹ năng · ${points(data.fox.level)}`,
+      `Hộp máu đang mang · ${state.medkits}/${cfg.medkitLimit}<br>Mỗi hộp hồi tối đa ${cfg.heal} HP. Có thể dùng khi đang di chuyển.<br>Đã mở ${gearLevels.filter((n) => level >= n).length}/4 ô trang bị. Các ô vẫn để trống.<br>Điểm kỹ năng · ${points(level)}`,
     );
+  };
   const weapons = () =>
     open(
-      "Vũ khí của Cáo",
+      viewingBuffalo ? "Vũ khí của Trâu" : "Vũ khí của Cáo",
       foxSlots
         .map(
           (k, i) =>
-            `${i + 1} · ${cfg.types[k].name} · ${state.slots[i] ? grades[state.slots[i]!.grade].name : "Chưa nhặt"}`,
+            `${i + 1} · ${heroWeaponLabel(viewingBuffalo, k)} · ${
+              viewingBuffalo === activeBuffalo && state.slots[i]
+                ? grades[state.slots[i]!.grade].name
+                : "Mặc định Vàng"
+            }`,
         )
         .join("<br>") + "<br><br>Chạm thẻ vũ khí bên phải để so sánh chỉ số.",
     );
@@ -293,7 +402,8 @@ export function mountFoxDetail(
     weapons,
     skins,
   );
-  [summary, tree.show, items, weapons, skins].forEach((fn, i) =>
+  const openUpgradeScreen = () => (viewingBuffalo ? upgrade() : tree.show());
+  [summary, openUpgradeScreen, items, weapons, skins].forEach((fn, i) =>
     box(
       22,
       144 + i * 120,
@@ -308,7 +418,7 @@ export function mountFoxDetail(
   const meter = box(362, 217, 143, 25, "");
   meter.style.fontSize = "1.06cqw";
   const bonus = Math.round((hero.pickupSpeed - 1) * 100);
-  box(
+  const passiveBox = box(
     360,
     293,
     145,
@@ -316,32 +426,52 @@ export function mountFoxDetail(
     "NỘI TẠI\nNhanh tay",
     undefined,
     "paper",
-  ).style.whiteSpace = "pre-line";
-  box(360, 369, 145, 51, "KỸ NĂNG\nLướt", undefined, "paper").style.whiteSpace =
-    "pre-line";
-  box(310, 287, 230, 65, "Nhanh tay", () =>
-    open(
-      "Nội tại · Nhanh tay",
-      `Tốc độ nhặt đồ +${bonus}%.<br>Nhặt vũ khí và hộp máu trong ${(cfg.channelSeconds / hero.pickupSpeed).toFixed(2)} giây. Có thể nhặt nhiều món cùng lúc.`,
-    ),
   );
-  box(310, 362, 230, 65, "Lướt", () =>
-    open(
-      "Kỹ năng · Lướt",
-      `Lướt ${hero.dash.range} ô · Hồi ${hero.dash.cooldown} giây.<br>Nhấn R hoặc kéo và thả nút lướt. Không thể lướt dưới nước.`,
-    ),
+  passiveBox.style.whiteSpace = "pre-line";
+  const skillBox = box(
+    360,
+    369,
+    145,
+    51,
+    "KỸ NĂNG\nLướt",
+    undefined,
+    "paper",
+  );
+  skillBox.style.whiteSpace = "pre-line";
+  box(310, 287, 230, 65, "Nội tại", () =>
+    viewingBuffalo
+      ? open(
+          "Nội tại · Đòn nặng",
+          `Trâu dùng Giáo xoay 360° (đẩy lùi mạnh), Bom lăn va chạm trực tiếp và Shotgun góc rộng ${cfg.player.buffalo.arc}°.`,
+        )
+      : open(
+          "Nội tại · Nhanh tay",
+          `Tốc độ nhặt đồ +${bonus}%.<br>Nhặt vũ khí và hộp máu trong ${(cfg.channelSeconds / hero.pickupSpeed).toFixed(2)} giây. Có thể nhặt nhiều món cùng lúc.`,
+        ),
+  );
+  box(310, 362, 230, 65, "Kỹ năng", () =>
+    viewingBuffalo
+      ? open(
+          "Kỹ năng · Húc",
+          `Lấy đà ${charge.windup} giây rồi húc ${charge.range} ô, gây ${charge.damage} sát thương và hất tung kẻ địch.<br>Hồi ${charge.cooldown} giây. Nhấn R hoặc kéo nút Húc. Không dùng được dưới nước.`,
+        )
+      : open(
+          "Kỹ năng · Lướt",
+          `Lướt ${hero.dash.range} ô · Hồi ${hero.dash.cooldown} giây.<br>Nhấn R hoặc kéo và thả nút lướt. Không thể lướt dưới nước.`,
+        ),
   );
   // Năm vị trí dự phòng, chưa gắn vật phẩm hoặc hành động.
   const slots = box(225, 445, 302, 195, "", undefined, "emptyGear");
   slots.setAttribute("aria-label", "5 ô trang bị trống");
   const primal = box(1000, 414, 242, 31, "");
   primal.style.fontSize = "1.09cqw";
-  box(626, 578, 182, 32, "ĐANG SỬ DỤNG").style.fontSize = "1.12cqw";
+  const stageBadge = box(626, 578, 182, 32, "ĐANG SỬ DỤNG");
+  stageBadge.style.fontSize = "1.12cqw";
   box(490, 655, 68, 74, "Đổi màu vòng chân", skins);
-  box(578, 650, 273, 83, "Đã chọn · Quay về sảnh", () => {
-    back();
-    roster.querySelector<HTMLButtonElement>("#rosterBack")!.click();
-  });
+  const selectBtn = box(578, 650, 273, 83, "Chọn nhân vật", () =>
+    selectHero(viewingBuffalo),
+  );
+  selectBtn.id = "selectAction";
   const damageText = box(1007, 208, 277, 34, "", undefined, "stat");
   const health = box(1184, 121, 100, 34, "100", undefined, "stat");
   const speed = box(1184, 295, 100, 34, "4 ô/s", undefined, "stat");
@@ -354,31 +484,38 @@ export function mountFoxDetail(
   box(905, 379, 388, 80, "Bản năng", () =>
     open(
       "Bản năng",
-      data.fox.level >= instinctLevel
+      !viewingBuffalo && data.fox.level >= instinctLevel
         ? "Đã mở ô nội tại phụ. Chưa có kỹ năng gắn vào ô này."
         : "Mở ô nội tại phụ ở cấp 12.",
     ),
   );
   function info(k: Kind) {
+    const isBull = viewingBuffalo;
     const rows = (Object.keys(grades) as Grade[])
       .map(
         (g) =>
-          `<tr><td>${grades[g].name}</td><td>${stat(k, g)}</td><td>${+reach(k, g).toFixed(1)} ô</td></tr>`,
+          `<tr><td>${grades[g].name}</td><td>${stat(k, g, data.fox.weapons[k], isBull)}</td><td>${+heroRange(isBull, k, g).toFixed(1)} ô</td></tr>`,
       )
       .join("");
+    const desc =
+      k === "Shotgun"
+        ? `Tổng khi trúng đủ 7 viên ở cự ly gần (góc ${isBull ? cfg.player.buffalo.arc : cfg.player.fox.arc}°).`
+        : k === "Bomb"
+          ? isBull
+            ? "Bom lăn theo hướng chỉ định và nổ ngay khi chạm địch hoặc hết ngòi."
+            : "Sát thương tối đa tại tâm vụ nổ."
+          : isBull
+            ? "Xoay giáo 360° quanh Trâu, gây sát thương và đẩy lùi mục tiêu trong tầm."
+            : "Mũi tên dừng khi trúng mục tiêu đầu tiên.";
     open(
-      cfg.types[k].name +
+      heroWeaponLabel(isBull, k) +
         " · Cấp " +
-        data.fox.weapons[k] +
+        (isBull ? 1 : data.fox.weapons[k]) +
         " · Hồi " +
-        cfg.types[k].cooldown +
+        heroCooldown(isBull, k) +
         " giây",
       `<table class="statsTable"><tr><th>Phẩm chất</th><th>Sát thương</th><th>Tầm</th></tr>${rows}</table>` +
-        (k === "Shotgun"
-          ? "Tổng khi trúng đủ 7 viên ở cự ly gần."
-          : k === "Bomb"
-            ? "Sát thương tối đa tại tâm vụ nổ."
-            : "Mũi tên dừng khi trúng mục tiêu đầu tiên."),
+        desc,
     );
   }
   const cards = foxSlots.map((k, i) =>
@@ -394,17 +531,39 @@ export function mountFoxDetail(
   );
   const tag = box(1190, 635, 119, 31, "");
   tag.style.fontSize = "1.12cqw";
-  box(1070, 634, 240, 100, "Nâng cấp Cáo", tree.show);
+  box(1070, 634, 240, 100, "Nâng cấp nhân vật", openUpgradeScreen);
   function update() {
     tree.update();
+    const isBull = viewingBuffalo;
+    const isCurrent = isBull === activeBuffalo;
+    page.dataset.hero = isBull ? "buffalo" : "fox";
+    heroBanner.hidden = !isBull;
+    bullStage.hidden = !isBull;
+    foxStatic.hidden = isBull || !activeBuffalo;
     const p = data.fox,
-      cost = required(p);
-    lv.textContent = String(p.level);
+      level = isBull ? 1 : p.level,
+      cost = isBull ? 0 : required(p);
+    lv.textContent = String(level);
+    passiveBox.textContent = isBull ? "NỘI TẠI\nĐòn nặng" : "NỘI TẠI\nNhanh tay";
+    skillBox.textContent = isBull ? "KỸ NĂNG\nHúc" : "KỸ NĂNG\nLướt";
+    speed.textContent = (isBull ? characters.buffalo.speed : hero.speed) + " ô/s";
+    stageBadge.textContent = isCurrent ? "ĐANG SỬ DỤNG" : "CHƯA CHỌN";
+    stageBadge.style.background = isCurrent
+      ? "linear-gradient(#53852d,#32591b)"
+      : "linear-gradient(#794526,#58301a)";
+    selectBtn.classList.toggle("pick", !isCurrent);
+    selectBtn.innerHTML = isCurrent
+      ? ""
+      : "CHỌN NHÂN VẬT<small>SELECT</small>";
+    selectBtn.setAttribute(
+      "aria-label",
+      isCurrent ? "Đã chọn · Quay về sảnh" : "Chọn nhân vật " + (isBull ? "Trâu" : "Cáo"),
+    );
     const unlocks = [...gearLevels, instinctLevel];
     const text = unlocks.map(
       (n, i) =>
         (i === 4 ? "Bản năng" : "Ô " + (i + 1)) +
-        (p.level >= n ? " đã mở" : " mở ở cấp " + n),
+        (level >= n ? " đã mở" : " mở ở cấp " + n),
     );
     slots.setAttribute("aria-label", text.join(", "));
     slots.innerHTML = unlocks
@@ -413,25 +572,36 @@ export function mountFoxDetail(
           '<i title="' +
           text[i] +
           '" style="opacity:' +
-          (p.level >= n ? 1 : 0.5) +
+          (level >= n ? 1 : 0.5) +
           '"></i>',
       )
       .join("");
-    primal.textContent =
-      p.level >= instinctLevel ? "ĐÃ MỞ · Ô TRỐNG" : "KHÓA · CẤP 12";
-    tag.textContent = cost
-      ? completed(p) < 3
-        ? "Vũ khí " + completed(p) + "/3"
-        : "Cấp " + p.level + " → " + (p.level + 1)
-      : "TỐI ĐA";
-    meter.textContent = cost ? fmt(p.shards) + " / " + fmt(cost) : "TỐI ĐA";
-    meter.style.background =
-      "linear-gradient(90deg,#528925 " +
-      (cost ? Math.min(100, (100 * p.shards) / cost) : 100) +
-      "%,#633515 0)";
-    tag.style.background = cost && completed(p) === 3 ? "#43731b" : "#794526";
+    primal.textContent = isBull
+      ? "KHÓA · CẤP 12"
+      : p.level >= instinctLevel
+        ? "ĐÃ MỞ · Ô TRỐNG"
+        : "KHÓA · CẤP 12";
+    tag.textContent = isBull
+      ? "SẮP RA MẮT"
+      : cost
+        ? completed(p) < 3
+          ? "Vũ khí " + completed(p) + "/3"
+          : "Cấp " + p.level + " → " + (p.level + 1)
+        : "TỐI ĐA";
+    meter.textContent = isBull
+      ? "CẤP 1"
+      : cost
+        ? fmt(p.shards) + " / " + fmt(cost)
+        : "TỐI ĐA";
+    meter.style.background = isBull
+      ? "#633515"
+      : "linear-gradient(90deg,#528925 " +
+        (cost ? Math.min(100, (100 * p.shards) / cost) : 100) +
+        "%,#633515 0)";
+    tag.style.background =
+      !isBull && cost && completed(p) === 3 ? "#43731b" : "#794526";
     [coins, gems].forEach((el, i) => {
-      el.textContent = (i ? data.gems : data.gold).toLocaleString("en-US");
+      el.textContent = fmt(i ? data.gems : data.gold);
       el.style.fontSize =
         el.textContent.length > 8
           ? ".79cqw"
@@ -440,10 +610,13 @@ export function mountFoxDetail(
             : "1.43cqw";
     });
     const values = foxSlots.map((k, i) => {
-      const g = state.slots[i]?.grade ?? "gold";
-      const dmg = stat(k, g);
+      const g = isCurrent ? (state.slots[i]?.grade ?? "gold") : "gold";
+      const dmg = stat(k, g, p.weapons[k], isBull);
+      const artKey = isBull && k === "Bow" ? "Spear-" + g : k + "-" + g;
+      const rankLabel = isBull ? "C1" : "C" + p.weapons[k];
       cards[i].innerHTML =
-        `<i style="background-image:var(--${k}-${g})"></i>${cfg.types[k].name.toUpperCase()}<small>C${p.weapons[k]} · ${dmg} ST</small>`;
+        `<i style="background-image:var(--${artKey})"></i>${heroWeaponLabel(isBull, k).toUpperCase()}<small>${rankLabel} · ${dmg} ST</small>`;
+      cards[i].setAttribute("aria-label", heroWeaponLabel(isBull, k));
       return dmg;
     });
     damageText.textContent = "SÁT THƯƠNG　 " + values.join(" / ");
@@ -454,10 +627,11 @@ export function mountFoxDetail(
     back: () => (tree.visible() ? tree.back() : back()),
     update,
     visible: () => !page.hidden || tree.visible(),
-    show() {
-      update();
+    show(isBull = activeBuffalo) {
+      viewingBuffalo = isBull;
       roster.hidden = true;
       page.hidden = false;
+      update();
       exit.focus({ preventScroll: true });
     },
   };

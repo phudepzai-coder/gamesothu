@@ -38,7 +38,7 @@ export function mountUpgrade(
   );
   page.style.setProperty("--tree", "url(" + url + ")");
   page.innerHTML = `<style>
-#upgradeTree{position:relative;width:177.777778dvh;height:100%;transform:scaleX(var(--fill,1));container-type:inline-size;background:var(--tree) center/100% 100%;color:#fff5d6;font:700 1.25cqw Arial;text-shadow:0 .14cqw .2cqw #321605;overflow:hidden}
+#upgradeTree{position:relative;width:177.777778dvh;height:100%;transform:scaleX(var(--fill,1));container-type:inline-size;background:var(--tree) center/100% 100%;color:#fff5d6;font:700 1.25cqw "Segoe UI",Arial,sans-serif;text-shadow:0 .14cqw .2cqw #321605;overflow:hidden}
 #upgradeTree button{cursor:pointer;position:absolute;padding:0;border:0;color:inherit;font:inherit;background:transparent;text-shadow:inherit;border-radius:.8cqw}
 #upgradeTree button:hover,#upgradeTree button:focus-visible{filter:brightness(1.18);outline:.16cqw solid #ffe487}
 #upgradeTree .side{left:1.6%;height:14.3%;width:10.8%}
@@ -82,8 +82,8 @@ export function mountUpgrade(
 <div class="wood"></div><div class="top"></div><div class="room"></div>
 <span class="lvl"></span><span class="xp"></span>
 <span class="amount" style="left:73.3%;width:5.2%"></span><span class="amount" style="left:85.6%;width:3.6%"></span>
-<button aria-label="Nhận vàng" style="left:78.5%;top:6%;width:3%;height:6%"></button>
-<button aria-label="Nhận kim cương" style="left:89%;top:6%;width:3%;height:6%"></button>
+<button aria-label="Nhận thêm vàng" style="left:78.5%;top:6%;width:3%;height:6%"></button>
+<button aria-label="Nhận thêm kim cương" style="left:89%;top:6%;width:3%;height:6%"></button>
 <button id="upgradeBack" aria-label="Quay lại" style="left:92.6%;top:5.5%;width:5.5%;height:13%"></button>
 <div id="routeStrip" tabindex="0" aria-label="Lộ trình nâng cấp"><div class="rail"></div></div><nav aria-label="Chọn cấp"></nav>`;
   root.append(page);
@@ -322,7 +322,12 @@ export function mountUpgrade(
       "%,#603218 0)";
     page.querySelectorAll<HTMLElement>(".amount").forEach((el, i) => {
       el.textContent = fmt(i ? data.gems : data.gold);
-      el.style.fontSize = el.textContent.length > 7 ? ".85cqw" : "1.3cqw";
+      el.style.fontSize =
+        el.textContent.length > 8
+          ? ".82cqw"
+          : el.textContent.length > 5
+            ? "1.06cqw"
+            : "1.35cqw";
     });
     render();
     if (previous !== p.level) jump(p.level, false);

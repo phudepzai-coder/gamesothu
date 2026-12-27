@@ -10,19 +10,20 @@ import portrait from "./fox.png?inline";
 import { hero as config } from "../characters.json";
 
 const card = document.querySelector("aside")!;
-card.style.paddingLeft = "89px";
+card.style.paddingLeft = "86px";
 const icon = document.createElement("img");
 icon.src = buffalo ? bull : portrait;
 icon.style.cssText =
-  "position:absolute;left:12px;top:18px;width:62px;height:62px;object-fit:cover;object-position:50% 5%;border-radius:50%;border:2px solid #efb469";
+  "position:absolute;left:12px;top:50%;transform:translateY(-50%);width:60px;height:60px;object-fit:cover;object-position:50% 10%;border-radius:14px;border:2px solid #f4c26f;box-shadow:0 2px 6px #250f05aa;background:#592e15";
 card.append(icon);
 const passive = document.createElement("small");
-passive.textContent = buffalo ? "Trâu · Húc" :
-  config.name +
-  " · Nhặt đồ +" +
-  Math.round((config.pickupSpeed - 1) * 100) +
-  "%";
-passive.style.color = "#ffcf87";
+passive.textContent = buffalo
+  ? "Trâu · Giáo 360° & Húc"
+  : config.name +
+    " · Nhặt đồ +" +
+    Math.round((config.pickupSpeed - 1) * 100) +
+    "%";
+passive.style.color = "#ffdb84";
 card.append(passive);
 
 export const hero = new T.Group();

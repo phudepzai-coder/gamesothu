@@ -1,4 +1,4 @@
-import { storeShards, type Progress } from "./Progress";
+import { storeShards, fmt, type Progress } from "./Progress";
 import { weaponName } from "./HeroKit";
 import { foxSlots } from "./GameState";
 import art from "./store.png?inline";
@@ -48,7 +48,7 @@ export function mountStore(
  </style>
  <span class="value" style="left:73.45%;width:5.1%"></span>
  <span class="value" style="left:85.8%;width:3.45%"></span>
- <button class="plus" style="left:78.5%" aria-label="Nhận thêm xu"></button>
+ <button class="plus" style="left:78.5%" aria-label="Nhận thêm vàng"></button>
  <button class="plus" style="left:89.2%" aria-label="Nhận thêm kim cương"></button>
  <button id="storeBack" style="left:92.6%;top:5.5%;width:5.5%;height:13%" aria-label="Quay lại"></button>
  <button id="chestTab" class="category" style="top:26.9%;width:12.4%" aria-label="Rương"></button>
@@ -59,10 +59,15 @@ export function mountStore(
   const btn = (id: string) => page.querySelector<HTMLButtonElement>("#" + id)!;
   const values = page.querySelectorAll<HTMLElement>(".value");
   function update() {
-    values[0].textContent = data.gold.toLocaleString("en-US");
-    values[1].textContent = data.gems.toLocaleString("en-US");
+    values[0].textContent = fmt(data.gold);
+    values[1].textContent = fmt(data.gems);
     values.forEach((el) => {
-      el.style.fontSize = el.textContent!.length > 5 ? "1.12cqw" : "1.49cqw";
+      el.style.fontSize =
+        el.textContent!.length > 8
+          ? ".82cqw"
+          : el.textContent!.length > 5
+            ? "1.12cqw"
+            : "1.49cqw";
     });
   }
   function show(visible: boolean) {
@@ -100,7 +105,7 @@ export function mountStore(
   btn("chestTab").onclick = () =>
     open(
       "Rương kim cương",
-      "Chọn một trong ba rương để xem giá và phần thưởng. Mỗi rương có ba mức xu với cơ hội như nhau.",
+      "Chọn một trong ba rương để xem giá và phần thưởng. Mỗi rương có ba mức vàng với cơ hội như nhau.",
     );
   page
     .querySelectorAll<HTMLButtonElement>(".plus")
@@ -121,13 +126,13 @@ export function mountStore(
       open(
         c.name,
         "Giá mở · " +
-          c.price +
+          fmt(c.price) +
           " kim cương<br>Nhận ngẫu nhiên " +
-          c.coins.join(" / ") +
-          " xu và " +
+          c.coins.map(fmt).join(" / ") +
+          " vàng và " +
           storeShards[i] +
           " mảnh Cáo.<br>Số dư sau khi mở · " +
-          (data.gems - c.price) +
+          fmt(data.gems - c.price) +
           " kim cương",
       );
       option("Xác nhận mở rương", () => {
@@ -140,11 +145,11 @@ export function mountStore(
         open(
           "Đã mở " + c.name.toLowerCase(),
           "Bạn nhận được " +
-            prize +
-            " xu và " +
+            fmt(prize) +
+            " vàng và " +
             storeShards[i] +
             " mảnh Cáo.<br>Còn lại " +
-            data.gems +
+            fmt(data.gems) +
             " kim cương.",
         );
       });

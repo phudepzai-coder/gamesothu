@@ -28,12 +28,27 @@ ui.innerHTML =
         '</kbd><svg viewBox="0 0 32 32"><path/></svg><span></span><i></i><em></em></div>',
     )
     .join("") +
-  "</div>";
+  '<div class="medkit-slot"><kbd>H</kbd><div class="med-icon"></div><span id="medCount">0/' +
+  cfg.medkitLimit +
+  "</span></div></div>";
 document.body.append(ui);
 const debug = document.createElement("div");
 debug.id = "combat";
+debug.innerHTML =
+  '<div class="hud-top"><span class="hud-hp-text"></span><span class="hud-alive"></span></div>' +
+  '<div class="hud-bar"><i></i></div>' +
+  '<div class="hud-meta"><span class="hud-left"></span><span class="hud-right"></span></div>' +
+  '<div class="hud-sub"><span class="hud-timers"></span><span class="hud-spawn"></span></div>';
 document.body.append(debug);
 const hint = ui.querySelector("#hint")!;
+const medCount = ui.querySelector<HTMLElement>("#medCount")!;
+const hpText = debug.querySelector<HTMLElement>(".hud-hp-text")!;
+const aliveText = debug.querySelector<HTMLElement>(".hud-alive")!;
+const hpFill = debug.querySelector<HTMLElement>(".hud-bar i")!;
+const metaLeft = debug.querySelector<HTMLElement>(".hud-left")!;
+const metaRight = debug.querySelector<HTMLElement>(".hud-right")!;
+const subTimers = debug.querySelector<HTMLElement>(".hud-timers")!;
+const subSpawn = debug.querySelector<HTMLElement>(".hud-spawn")!;
 const slots = Array.from(ui.querySelectorAll<HTMLElement>(".slot"));
 function mesh(g: T.BufferGeometry, color: number, opacity = 1) {
   const m = new T.Mesh(
@@ -170,11 +185,12 @@ export function hud(now: number) {
       key = w ? art(w.kind, w.grade) : "-";
     if (el.dataset.kind !== key) {
       el.dataset.kind = key;
-      el.style.color = w ? grades[w.grade ?? "gold"].color : "#90aba9";
+      el.style.color = w ? grades[w.grade ?? "gold"].color : "#d6b28a";
+      el.style.borderColor = w ? grades[w.grade ?? "gold"].color : "#b57a40";
       const icon = el.querySelector("svg")!;
       icon.style.background =
         "var(--" + art(foxSlots[i], w?.grade) + ") center/contain no-repeat";
-      icon.style.opacity = w ? "1" : ".32";
+      icon.style.opacity = w ? "1" : ".36";
       el.querySelector("span")!.textContent = w
         ? grades[w.grade ?? "gold"].name
         : weaponName(foxSlots[i]);
@@ -190,12 +206,15 @@ export function hud(now: number) {
         : "";
     timers.push("QWE"[i] + " " + (w ? cd.toFixed(1) : "–"));
   });
+  medCount.textContent = s.medkits + "/" + cfg.medkitLimit;
   const nearby = s.pickups.find((p) => p.active && p.cell === id(s.pos));
   const msg =
     nearby && blocked(nearby.kind, nearby.grade)
       ? blocked(nearby.kind, nearby.grade)
       : s.testing
-        ? "THỬ · 1 Cung   2 Bom   3 Shotgun   4 Hộp máu   · G Bia   H Nhận đòn   T Thoát"
+        ? "THỬ · 1 " +
+          weaponName(foxSlots[0]) +
+          "   2 Bom   3 Shotgun   4 Hộp máu   · G Bia   H Nhận đòn   T Thoát"
         : "T · Thử vũ khí";
   const pickup = s.pickups[s.collecting[0]];
   const status =
@@ -211,24 +230,19 @@ export function hud(now: number) {
           "%"
         : msg;
   if (hint.textContent !== status) hint.textContent = status;
-  debug.textContent =
-    "HP " +
-    Math.ceil(s.hp) +
-    (t ? " · Bia " + Math.ceil(t.hp) : "") +
-    " · Đạn " +
+  const alive = 1 + s.bots.filter((b) => b.hp > 0).length;
+  hpText.textContent =
+    "HP " + Math.ceil(s.hp) + "/100" + (t ? " · Bia " + Math.ceil(t.hp) : "");
+  aliveText.textContent = alive + " người sống";
+  hpFill.style.width = Math.max(0, Math.min(100, s.hp)) + "%";
+  metaLeft.textContent =
+    "Đạn " +
     s.shots.filter((p) => p.active && p.kind !== "Explosion").length +
     " · Vật phẩm " +
-    count +
-    " · villager " +
-    s.bots.filter((b) => b.hp > 0).length +
-    " · " +
-    Math.ceil(s.nextSpawn) +
-    "s\n" +
-    timers.join("    ") +
-    " · H · Hộp máu trong túi " +
-    s.medkits +
-    "/" +
-    cfg.medkitLimit;
+    count;
+  metaRight.textContent = "Hộp máu " + s.medkits + "/" + cfg.medkitLimit;
+  subTimers.textContent = timers.join("  ");
+  subSpawn.textContent = "Rơi đồ " + Math.ceil(s.nextSpawn) + "s";
   fan.scale.setScalar(reach("Shotgun", s.slots[2]?.grade) / defs.Shotgun.range);
   fan.position.set(s.pos.x, 0.13, s.pos.z);
   fan.rotation.y = Math.atan2(cursor.x - s.pos.x, cursor.z - s.pos.z);

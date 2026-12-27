@@ -1,4 +1,4 @@
-import { restore, dailyShards } from "./Progress";
+import { restore, dailyShards, fmt, required } from "./Progress";
 import { isAppleBrowser, enterFullscreen, mustRotate } from "./Screen";
 import { mountStore } from "./Store";
 import wallet from "./wallet.png?inline";
@@ -23,7 +23,7 @@ const url = URL.createObjectURL(
 root.style.setProperty("--art", "url(" + url + ")");
 root.innerHTML = `
 <style>
-#lobby{position:fixed;z-index:100;inset:0;height:100dvh;overflow:hidden;display:grid;grid-template:100% / 100%;place-items:center;background:#442613;isolation:isolate;font-family:Arial,sans-serif;--base:min(100vw,177.777778dvh)}
+#lobby{position:fixed;z-index:100;inset:0;height:100dvh;overflow:hidden;display:grid;grid-template:100% / 100%;place-items:center;background:#442613;isolation:isolate;font-family:"Segoe UI",Arial,sans-serif;--base:min(100vw,177.777778dvh)}
 #lobby[hidden],#back[hidden]{display:none}
 #lobby :is(#store,#roster){width:177.777778dvh;height:100%;transform:scaleX(var(--fill,1))}
 #cabin{width:100%;height:100%;position:relative;container-type:inline-size;isolation:isolate;--edge:calc(var(--base) / 4);--left:max(0px,calc(env(safe-area-inset-left) - var(--base)*.02));--right:max(0px,calc(env(safe-area-inset-right) - var(--base)*.02))}
@@ -51,6 +51,10 @@ root.innerHTML = `
 #mode{top:3.9%;width:30%;left:35%;height:13%;box-sizing:border-box;display:grid;place-items:center;letter-spacing:.08cqw;font:900 2.65cqw Georgia;color:#ffde91;border-radius:1.4cqw;border:.28cqw solid #d89852;background:linear-gradient(#854922,#653416 55%,#52290f);box-shadow:inset 0 0 0 .16cqw #49220e,inset 0 0 0 .3cqw #e4a365,0 .45cqw .58cqw #30130699;text-shadow:0 .17cqw .1cqw #2e1306}#mode::before,#mode::after{content:"◆";position:absolute;font-size:1cqw;top:38%;left:4%}#mode::after{left:auto;right:4%}
 
 #profileTag{top:15.7%;left:9%;width:13%;font-size:1.15cqw;letter-spacing:.1cqw;pointer-events:none}
+#profileLevel{position:absolute;left:9.6%;top:9.7%;width:13.2%;height:4.1%;display:flex;align-items:center;gap:.45cqw;padding:0 .35cqw;box-sizing:border-box;border-radius:.45cqw;background:linear-gradient(#945b34,#774423);pointer-events:none}
+#profileLevel b{font:900 1.25cqw/1 "Segoe UI",Arial,sans-serif;color:#ffde87;text-shadow:0 .12cqw .16cqw #3d1a08;white-space:nowrap}
+#profileLevel i{flex:1;height:48%;border-radius:1cqw;background:#472410;border:.1cqw solid #361909;overflow:hidden;box-shadow:inset 0 .1cqw .2cqw #1e0b03}
+#profileLevel i span{display:block;height:100%;background:linear-gradient(#98e55a,#42982e);border-radius:1cqw}
 #balance{position:absolute;right:2.25%;top:5.25%;width:30.5%;display:flex;justify-content:space-between;align-items:center;height:5.2cqw}
 #balance .wallet{width:36%;height:3.55cqw;box-sizing:border-box;position:relative;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#92542d,#69391e);border:.19cqw solid #ac7042;border-radius:1cqw;box-shadow:inset 0 .15cqw #db9b61,0 .24cqw .45cqw #341704bb,0 0 0 .13cqw #502a13}
 #balance .wallet span{flex:1;text-align:center;font:bold 1.58cqw Arial;text-shadow:0 .16cqw .19cqw #361605;color:#fff8e6}
@@ -62,29 +66,29 @@ root.innerHTML = `
 #settings span::after{content:"SETTINGS";display:block;color:#ffdda6;font-size:.89cqw}
 #balance button:hover{filter:brightness(1.18)}
 #cabin #profile{height:15.8%!important}
-#panel{color:#57331b;background:linear-gradient(#ffefc9,#f6cd8d);border:5px solid #82431f;border-radius:20px;box-shadow:0 12px 40px #22100688,inset 0 0 0 3px #fff5ce;max-width:min(385px,80vw);max-height:75dvh;text-align:center;padding:24px;line-height:1.5}
+#panel{color:#57331b;background:linear-gradient(#ffefc9,#f6cd8d);border:4px solid #82431f;border-radius:18px;box-shadow:0 12px 40px #22100688,inset 0 0 0 3px #fff5ce;max-width:min(395px,82vw);max-height:76dvh;text-align:center;padding:22px 24px;line-height:1.5;font-family:"Segoe UI",Arial,sans-serif}
 #panel::backdrop{background:#26160c99;backdrop-filter:blur(4px)}
-#panel h2{margin:0 0 12px;font-size:24px}#panel p{margin:10px 0 18px}
-#panel button,#back{border:2px solid #61371d;color:#fff8de;background:linear-gradient(#b57540,#824623);border-radius:10px;font-weight:700;padding:9px 16px;margin:4px;box-shadow:inset 0 2px #ffffff42,0 2px #552814}
-#panel button:hover,#back:hover{filter:brightness(1.16)}
-#panel .action{background:linear-gradient(#75ab43,#377b31);width:90%}
+#panel h2{margin:0 0 10px;font:900 22px Georgia,serif;color:#5a2b10}#panel p{margin:10px 0 16px}
+#panel button,#back{border:2px solid #dfa057;color:#fff8e2;background:linear-gradient(#8b4e29,#572b13);border-radius:11px;font-weight:700;padding:9px 16px;margin:4px;box-shadow:inset 0 1px 0 #ffdf9e55,0 3px 10px #200c0488;text-shadow:0 1px 2px #2b1104}
+#panel button:hover,#back:hover{filter:brightness(1.15)}
+#panel .action{background:linear-gradient(#82cf4a,#348a34);border-color:#265919;width:90%;box-shadow:inset 0 1px 0 #c6f79c66,0 3px 8px #200c0455}
 #panel button:disabled{filter:grayscale(.7);cursor:default}
-#back{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:5;font-size:12px}
+#back{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:5;font:800 12.5px "Segoe UI",Arial,sans-serif;padding:7px 15px}
 @media(max-width:850px){#back{top:auto;bottom:128px;left:auto;right:10px;transform:none}}
 @media(prefers-reduced-motion:reduce){#play{animation:none!important}}
 </style>
 <div id="cabin">
 <div id="room"><div></div></div><div id="mode">Đảo Bình Minh</div>
-<div id="west"><div id="profileTag">HỒ SƠ</div>
+<div id="west"><div id="profileLevel"><b>LV. 1</b><i><span></span></i></div><div id="profileTag">HỒ SƠ</div>
 </div><div id="east"><div id="balance">
-<div class="wallet"><i></i><span id="gold"></span><button id="plusGold" aria-label="Nhận thêm xu"></button></div>
+<div class="wallet"><i></i><span id="gold"></span><button id="plusGold" aria-label="Nhận thêm vàng"></button></div>
 <div class="wallet"><i></i><span id="gems"></span><button id="plusGems" aria-label="Nhận thêm kim cương"></button></div>
 <button id="settings" aria-label="Cài đặt"><span>CÀI ĐẶT</span></button>
 </div>
 </div><button id="play">CHƠI NGAY</button>
 <button id="profile" aria-label="Hồ sơ người chơi" style="left:2.6%;top:4.3%;width:21.5%;height:11.4%"></button>
 <button id="shop" aria-label="Cửa hàng" style="left:2.4%;top:32%;width:14%;height:24%"></button>
-<button id="fox" aria-label="Nhân vật Cáo" style="left:2.4%;top:58%;width:14%;height:24%"></button>
+<button id="fox" aria-label="${buffalo ? "Nhân vật Trâu" : "Nhân vật Cáo"}" style="left:2.4%;top:58%;width:14%;height:24%"></button>
 <button id="chest" aria-label="Mở rương miễn phí" style="left:77.6%;top:31%;width:18.6%;height:34.5%"></button>
 ${["Rương ngày", "Rương bạc", "Rương nhiệm vụ"].map((name, i) => '<button aria-label="' + name + '" id="reward' + i + '" style="width:5.8%;height:11.7%;top:67.8%;left:' + (77.6 + i * 6.35) + '%"></button>').join("")}
 </div>
@@ -150,12 +154,21 @@ const roster = mountRoster(root, data, syncFox, open, reward, shop, {
   refresh,
   option,
 });
+const heroName = buffalo ? "Trâu" : "Cáo";
+const levelText = root.querySelector<HTMLElement>("#profileLevel b")!;
+const levelBar = root.querySelector<HTMLElement>("#profileLevel i span")!;
 function refresh() {
-  if (!buffalo) state.weaponRanks=data.fox.weapons;
+  if (!buffalo) state.weaponRanks = data.fox.weapons;
   roster.update();
   store.update();
-  get("gold").textContent = data.gold.toLocaleString("en-US");
-  get("gems").textContent = data.gems.toLocaleString("en-US");
+  const level = buffalo ? 1 : data.fox.level;
+  const need = buffalo ? 0 : required(data.fox);
+  levelText.textContent = "LV. " + level;
+  levelBar.style.width = buffalo
+    ? "100%"
+    : (need ? Math.min(100, (100 * data.fox.shards) / need) : 100) + "%";
+  get("gold").textContent = fmt(data.gold);
+  get("gems").textContent = fmt(data.gems);
   document.querySelector("output")!.hidden = !data.stats;
   root.dataset.motion = data.animate ? "on" : "off";
   syncFox();
@@ -230,26 +243,31 @@ window.addEventListener(
   true,
 );
 get("profile").onclick = () => {
+  const level = buffalo ? 1 : data.fox.level;
   open(
-    "Player 1 · Cấp 5",
-    "Đảo Bình Minh · Chơi đơn với 49 villager.<br>Chuột phải để di chuyển và nhặt đồ. Q, W, E dùng vũ khí. R để lướt. Esc để về menu.",
+    "Player 1 · " + heroName + " · Cấp " + level,
+    "Đảo Bình Minh · Chơi đơn với 49 dân làng & 5 Iron Golem.<br>Chuột phải để di chuyển và nhặt đồ. Q, W, E dùng vũ khí. R để " +
+      (buffalo ? "húc" : "lướt") +
+      ". H hồi máu. Esc về menu.",
   );
   if (started)
     option("Bắt đầu trận mới", () => {
       open(
         "Chơi lại?",
-        "Trận hiện tại sẽ kết thúc. Xu, ngọc và màu vòng chân vẫn được giữ.",
+        "Trận hiện tại sẽ kết thúc. Vàng, kim cương và màu vòng chân vẫn được giữ.",
       );
       option("Kết thúc trận", () => location.reload());
     });
 };
 function shop() {
   open(
-    "Cửa hàng · Vòng chân",
-    "Chọn màu vòng dưới chân Cáo trong trận.<br>● " +
-      data.gold +
-      " xu　◆ " +
-      data.gems +
+    "Trang phục · Vòng chân",
+    "Chọn màu vòng dưới chân " +
+      heroName +
+      " trong trận.<br>● " +
+      fmt(data.gold) +
+      " vàng　◆ " +
+      fmt(data.gems) +
       " kim cương",
   );
   ["Xanh ngọc", "Vàng nắng", "Tím hoa"].forEach((name, i) => {
@@ -263,7 +281,7 @@ function shop() {
           ? "Đang dùng"
           : owned
             ? "Trang bị"
-            : cost + (i === 1 ? " xu" : " kim cương")),
+            : fmt(cost) + (i === 1 ? " vàng" : " kim cương")),
       () => {
         if (!owned) {
           data[unit] -= cost;
@@ -293,7 +311,7 @@ function reward(i: number) {
     return;
   }
   const prize =
-    ["100 xu", "5 kim cương", "250 xu"][i] +
+    ["100 vàng", "5 kim cương", "250 vàng"][i] +
     " + " +
     dailyShards[i] +
     " mảnh Cáo";
@@ -314,7 +332,7 @@ get("plusGold").onclick = () => reward(0);
 get("plusGems").onclick = () => reward(1);
 function showSettings() {
   open("Cài đặt", "Tùy chỉnh hiển thị trên thiết bị này.");
-  option("Chuyển động của Cáo · " + (data.animate ? "Bật" : "Tắt"), () => {
+  option("Chuyển động ở sảnh · " + (data.animate ? "Bật" : "Tắt"), () => {
     data.animate = !data.animate;
     refresh();
     showSettings();

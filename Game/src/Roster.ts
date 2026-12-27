@@ -1,7 +1,7 @@
 import foxPortrait from "./fox.png?inline";
 import bull from "./buffalo.png?inline";
 import { buffalo, selectionKey } from "./HeroKit";
-import type { Progress, UpgradeMenu } from "./Progress";
+import { fmt, type Progress, type UpgradeMenu } from "./Progress";
 import picture from "./roster.png?inline";
 import { mountFoxDetail } from "./FoxDetail";
 
@@ -33,7 +33,7 @@ export function mountRoster(
  #roster{position:relative;width:min(100vw,177.77778dvh);aspect-ratio:16/9;background:var(--roster-art) center/100% 100%;container-type:inline-size}
  #roster button{cursor:pointer;border:0;padding:0;background:transparent;position:absolute;border-radius:1cqw;color:#fff5ce}
  #roster button:hover,#roster button:focus-visible{outline:.18cqw solid #ffdc85;box-shadow:inset 0 0 1cqw #ffe09280,0 0 .7cqw #ffdf73;filter:brightness(1.12)}
- #roster .amount{position:absolute;top:6.2%;height:3.9%;display:grid;place-items:center;font:bold 1.55cqw Arial;background:linear-gradient(#875232,#774024);text-shadow:0 2px 2px #47230a;color:#fff8ed;border-radius:.5cqw}
+ #roster .amount{position:absolute;top:6.2%;height:3.9%;display:grid;place-items:center;font:bold 1.55cqw "Segoe UI",Arial,sans-serif;background:linear-gradient(#875232,#774024);text-shadow:0 2px 2px #47230a;color:#fff8ed;border-radius:.5cqw}
  #roster .add{width:2.8%;height:5%;top:5.5%}
  #rosterBack{left:81.8%;top:4%;width:16%;height:8%}
  #cards{position:absolute;inset:29.2% 22.45% 7.96% 22.45%;background:linear-gradient(90deg,#623419,#8c512c 8%,#8d522c 92%,#65361b);border-radius:.8cqw;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y;display:grid;grid-template-columns:repeat(4,1fr);padding:1cqw 2.45cqw 1.3cqw 1.9cqw;gap:.65cqw .37cqw}
@@ -54,15 +54,11 @@ export function mountRoster(
  #panel .headshot{width:110px;height:107px;margin:0 auto 10px;border-radius:15px;background-image:var(--roster-art);background-size:1344px 756px;box-shadow:0 2px 6px #52281388}
  </style>
  <div class="amount" style="left:58%;width:5.7%"></div><div class="amount" style="left:72%;width:5.35%"></div>
- <button class="add" style="left:63.85%" aria-label="Nhận xu"></button><button class="add" style="left:77.45%" aria-label="Nhận kim cương"></button>
+ <button class="add" style="left:63.85%" aria-label="Nhận thêm vàng"></button><button class="add" style="left:77.45%" aria-label="Nhận thêm kim cương"></button>
  <button id="rosterBack" aria-label="Quay lại"></button>
  <div id="cards" aria-label="Danh sách nhân vật"></div>
  <div id="track"><div></div></div><button id="more" aria-label="Cuộn danh sách">▼</button>`;
   root.append(page);
-  const detail = mountFoxDetail(root, page, menu, data, open, reward, skins);
-  const cards = page.querySelector<HTMLElement>("#cards")!;
-  const more = page.querySelector<HTMLButtonElement>("#more")!;
-  const thumb = page.querySelector<HTMLElement>("#track div")!;
   function choose(isBull: boolean) {
     if (buffalo === isBull) {
       show(false);
@@ -75,18 +71,41 @@ export function mountRoster(
       open("Chọn nhân vật", "Hãy bật lưu trữ của trình duyệt để đổi nhân vật.");
     }
   }
-  function confirmHero(isBull: boolean) {
+  function selectHero(isBull: boolean) {
+    if (buffalo === isBull) {
+      detail.back();
+      show(false);
+      return;
+    }
     const paused = root.querySelector("#play")?.textContent === "TIẾP TỤC";
-    open(isBull ? "Trâu · Húc" : "Cáo · Lướt",
-      (isBull ? "Giáo xoay 360° · Bom lăn · Shotgun diện rộng<br>Lấy đà 0,25 giây rồi húc và hất tung kẻ địch." :
-        "Cung · Bom ném · Shotgun tầm xa") +
-      (paused && buffalo !== isBull ? "<br>Đổi nhân vật sẽ bắt đầu trận mới." : ""));
-    menu.option(buffalo === isBull ? "Về sảnh" : "Chọn nhân vật", () => {
+    if (!paused) {
+      choose(isBull);
+      return;
+    }
+    open(
+      isBull ? "Đổi sang Trâu?" : "Đổi sang Cáo?",
+      "Trận hiện tại sẽ kết thúc để bắt đầu trận mới với nhân vật " +
+        (isBull ? "Trâu." : "Cáo."),
+    );
+    menu.option("Đổi nhân vật", () => {
       root.querySelector<HTMLDialogElement>("#panel")!.close();
       choose(isBull);
     });
   }
-  // Dùng cùng khung và chỉ đánh dấu nhân vật đang chơi.
+  const detail = mountFoxDetail(
+    root,
+    page,
+    menu,
+    data,
+    open,
+    reward,
+    skins,
+    selectHero,
+  );
+  const cards = page.querySelector<HTMLElement>("#cards")!;
+  const more = page.querySelector<HTMLButtonElement>("#more")!;
+  const thumb = page.querySelector<HTMLElement>("#track div")!;
+  // Dùng cùng khung và mở màn hình chi tiết đồng bộ cho cả Cáo lẫn Trâu.
   function heroCard(isBull: boolean) {
     const btn = document.createElement("button");
     btn.className = "heroCard";
@@ -100,7 +119,7 @@ export function mountRoster(
     level.textContent = "Cấp 1";
     title.append(isBull ? "TRÂU" : "CÁO", level);
     btn.append(image, title);
-    btn.onclick = isBull || buffalo ? () => confirmHero(isBull) : detail.show;
+    btn.onclick = () => detail.show(isBull);
     cards.append(btn);
     return level;
   }
@@ -151,12 +170,16 @@ export function mountRoster(
   function update() {
     badge.textContent = "Cấp " + data.fox.level;
     detail.update();
-    values[0].textContent = data.gold.toLocaleString("en-US");
-    values[1].textContent = data.gems.toLocaleString("en-US");
+    values[0].textContent = fmt(data.gold);
+    values[1].textContent = fmt(data.gems);
     values.forEach(
       (el) =>
         (el.style.fontSize =
-          el.textContent!.length > 5 ? "1.16cqw" : "1.55cqw"),
+          el.textContent!.length > 8
+            ? ".84cqw"
+            : el.textContent!.length > 5
+              ? "1.12cqw"
+              : "1.55cqw"),
     );
   }
   page

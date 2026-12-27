@@ -6,12 +6,28 @@
     content="width=device-width,initial-scale=1,viewport-fit=cover"
   /><title>Đảo Bình Minh • Arena</title>
   <style>
+    :root {
+      --wood-1: #96572e;
+      --wood-2: #6d3a1c;
+      --wood-3: #49230e;
+      --wood-ink: #361807;
+      --wood-rim: #d99b56;
+      --wood-rim-hi: #f5ca82;
+      --cream: #fff6df;
+      --gold: #ffdb84;
+      --muted: #f2cf9e;
+      --emerald-1: #84d04c;
+      --emerald-2: #348a34;
+      --amber-1: #ffcb53;
+      --amber-2: #e37218;
+      --ui-font: "Segoe UI", Arial, system-ui, sans-serif;
+    }
     body {
       margin: 0;
       overflow: hidden;
-      background: #103533;
-      color: #fff9de;
-      font: 14px system-ui;
+      background: #442613;
+      color: var(--cream);
+      font: 14px var(--ui-font);
       user-select: none;
     }
     body > canvas {
@@ -20,145 +36,240 @@
     }
     aside,
     footer,
-    section {
+    section,
+    output,
+    #gear,
+    #combat {
       position: fixed;
-      background: #0c2427ee;
-      border: 1px solid #dfbc72;
-      box-shadow: 0 4px 16px #071c2840;
-      border-radius: 10px;
+      background: linear-gradient(180deg, #7d4524f0, #552b13f2 62%, #44210df5);
+      border: 2px solid var(--wood-rim);
+      box-shadow:
+        inset 0 1px 0 #ffdf9e66,
+        inset 0 0 0 1px #3c1b0a,
+        0 6px 18px #1f0c0488;
+      border-radius: 13px;
       pointer-events: none;
+      color: var(--cream);
+      text-shadow: 0 1px 2px #2b1104;
+      z-index: 2;
     }
     aside {
-      top: 18px;
-      left: 20px;
-      padding: 12px 18px;
+      top: 16px;
+      left: 18px;
+      padding: 11px 16px;
+      min-width: 196px;
     }
-    strong {
-      font: bold 21px Georgia;
-      color: #ffda87;
-    }
-    small {
+    aside strong {
       display: block;
-      color: #a7dbcd;
-      letter-spacing: 2px;
-      font-size: 10px;
-      margin-top: 5px;
+      font: 900 20px Georgia, serif;
+      color: var(--gold);
+      letter-spacing: 0.3px;
+      text-shadow: 0 2px 3px #2b1104;
+    }
+    aside small {
+      display: block;
+      color: var(--muted);
+      letter-spacing: 1px;
+      font: 700 10.5px/1.35 var(--ui-font);
+      margin-top: 4px;
     }
     section {
-      bottom: 18px;
-      right: 20px;
-      padding: 7px;
+      bottom: 16px;
+      right: 18px;
+      padding: 6px;
+      background: linear-gradient(180deg, #8b4e29f2, #532a12f5);
     }
     #map {
       display: block;
-      border-radius: 5px;
+      border-radius: 7px;
+      border: 1.5px solid #3c1c0a;
+      box-shadow: inset 0 0 6px #0006;
       width: clamp(150px, 17vw, 270px);
-    }
-    footer {
-      bottom: 18px;
-      left: 20px;
-      padding: 14px;
-    }
-    b {
-      color: #ffdb92;
-      margin: 0 5px 0 10px;
-    }
-    output {
-      position: fixed;
-      right: 20px;
-      top: 18px;
-      background: #102629dd;
-      border-radius: 6px;
-      padding: 9px 12px;
-      font: 12px monospace;
-      pointer-events: none;
-    }
-    @media (max-width: 930px) {
-      footer {
-        max-width: 45%;
-        line-height: 2;
-      }
-      output {
-        top: 105px;
-        left: 20px;
-        right: auto;
-      }
     }
     section #map {
       pointer-events: auto;
       cursor: default;
       touch-action: none;
     }
-    #gear,
+    footer {
+      bottom: 16px;
+      left: 18px;
+      max-width: 28vw;
+      line-height: 1.85;
+      padding: 8px 13px;
+      font-size: 12px;
+      color: var(--cream);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+    }
+    footer span {
+      white-space: nowrap;
+    }
+    footer b {
+      display: inline-block;
+      color: #4f250d;
+      background: linear-gradient(#ffeab8, #f2c272);
+      border: 1px solid #8a4b1e;
+      border-radius: 5px;
+      padding: 0 6px;
+      margin-right: 4px;
+      font-size: 11px;
+      text-shadow: none;
+      box-shadow: 0 1px 0 #3a1907;
+    }
+    output {
+      right: 18px;
+      top: 16px;
+      border-radius: 9px;
+      padding: 6px 11px;
+      font: 700 11.5px ui-monospace, Consolas, monospace;
+      color: #ffe8b8;
+    }
     #combat {
-      position: fixed;
-      pointer-events: none;
-      font: 12px system-ui;
-      background: #0c2427ef;
-      border-radius: 10px;
-      padding: 9px 12px;
+      right: 18px;
+      top: 56px;
+      min-width: 236px;
+      padding: 10px 13px;
+      font: 700 12px/1.45 var(--ui-font);
+    }
+    #combat .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 5px;
+    }
+    #combat .hud-hp-text {
+      color: #fff8e2;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    #combat .hud-alive {
+      color: var(--gold);
+      background: #3a1b0a99;
+      border: 1px solid #c98a4a88;
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 11.5px;
+    }
+    #combat .hud-bar {
+      height: 9px;
+      border-radius: 999px;
+      background: #2f1407;
+      border: 1px solid #b5763c;
+      overflow: hidden;
+      margin-bottom: 7px;
+      box-shadow: inset 0 1px 3px #0008;
+    }
+    #combat .hud-bar i {
+      display: block;
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ff9968, #e64234);
+      border-radius: 999px;
+      transition: width 0.12s linear;
+    }
+    #combat .hud-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    #combat .hud-sub {
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px solid #d99b5644;
+      font: 600 11px/1.4 ui-monospace, Consolas, monospace;
+      color: #f8ddb0;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
     }
     #gear {
-      bottom: 15px;
+      bottom: 16px;
       left: 50%;
       transform: translateX(-50%);
       text-align: center;
-      border: 1px solid #dfbc72;
+      padding: 9px 13px 11px;
     }
-    #combat {
-      right: 20px;
-      top: 57px;
-      white-space: pre;
-      font: 12px/1.65 monospace;
-      color: #d5eee8;
+    #hint {
+      font: 700 12px/1.3 var(--ui-font);
+      color: var(--gold);
+      min-height: 16px;
     }
     #rack {
       display: flex;
-      gap: 8px;
+      gap: 9px;
       justify-content: center;
-      margin-top: 6px;
+      align-items: stretch;
+      margin-top: 7px;
     }
-    .slot {
-      width: 75px;
-      height: 66px;
-      border: 1px solid;
+    .slot,
+    .medkit-slot {
+      width: 78px;
+      height: 70px;
+      border: 2px solid #c5884a;
       position: relative;
-      border-radius: 7px;
+      border-radius: 10px;
       overflow: hidden;
-      background: #17363a;
+      background: linear-gradient(180deg, #743e1f, #4c250f);
+      box-shadow:
+        inset 0 1px 0 #ffdf9e44,
+        0 3px 6px #1c0b0388;
+      box-sizing: border-box;
     }
-    .slot svg {
-      width: 33px;
+    .medkit-slot {
+      width: 64px;
+      border-color: #79cc67;
+      background: linear-gradient(180deg, #4b7232, #2a491e);
+      color: #e6ffd9;
+    }
+    .slot svg,
+    .medkit-slot .med-icon {
+      width: 36px;
+      height: 36px;
       display: block;
-      margin: 6px auto 3px;
+      margin: 6px auto 2px;
       fill: none;
       stroke: currentColor;
       stroke-width: 2.4;
       stroke-linejoin: round;
     }
-    .slot kbd {
+    .medkit-slot .med-icon {
+      background: var(--Medkit) center/contain no-repeat;
+    }
+    .slot span,
+    .medkit-slot span {
+      display: block;
+      font: 800 11px/1 var(--ui-font);
+      letter-spacing: 0.2px;
+    }
+    .slot kbd,
+    .medkit-slot kbd {
       position: absolute;
       left: 5px;
       top: 3px;
-      font: bold 14px system-ui;
+      font: 900 12px var(--ui-font);
+      color: var(--gold);
+      background: #331607cc;
+      border-radius: 4px;
+      padding: 0 4px;
+      line-height: 16px;
     }
     .slot i,
     .slot em {
       position: absolute;
       inset: auto 0 0;
-      background: #06131ac9;
+      background: #230f05c8;
     }
     .slot em {
       inset: 0;
       background: none;
-      font: bold 19px/66px system-ui;
-      color: white;
-      text-shadow: 0 2px 4px black;
-    }
-    footer {
-      max-width: 24vw;
-      line-height: 1.8;
-      padding: 9px;
+      font: 900 19px/68px var(--ui-font);
+      color: #fff9e6;
+      text-shadow: 0 2px 4px #1d0a02;
     }
     @media (max-width: 1050px) {
       footer {
@@ -169,33 +280,42 @@
         transform: none;
       }
       #combat {
+        top: 56px;
+      }
+    }
+    @media (max-width: 930px) {
+      output {
+        top: 112px;
+        left: 18px;
+        right: auto;
+      }
+      #combat {
         top: 16px;
       }
     }
     @media (max-width: 620px) {
       #combat {
-        top: 155px;
-        left: 10px;
+        top: 152px;
+        left: 12px;
         right: auto;
       }
       #gear {
-        max-width: 235px;
+        max-width: 290px;
       }
     }
-  aside,output,footer,section,#combat,#gear{z-index:2}</style>
+  </style>
   <aside>
     <strong>Đảo Bình Minh</strong><small id="dash">R · LƯỚT</small><small id="weather"></small>
   </aside>
   <output></output>
   <footer>
-    <b>Chuột phải</b> Di chuyển <b>S</b> Dừng
+    <span><b>Chuột phải</b>Di chuyển</span>
+    <span><b>S</b>Dừng</span>
+    <span><b>Q/W/E</b>Vũ khí</span>
+    <span><b>H</b>Hồi máu</span>
   </footer>
   <section><canvas id="map" width="360" height="180"></canvas></section>
   <script id="offline-entry">
     location.replace("../Run Game/Choi Game.html");
   </script>
 </html>
-
-
-
-

@@ -50,8 +50,8 @@ function loadEffects(src: string, explosion: boolean) {
   };
   image.src = src;
 }
-loadEffects(blasts,true);
-if(buffalo) loadEffects(spears,false);
+loadEffects(blasts, true);
+loadEffects(spears, false);
 
 export function drawBlast(sprite:T.Sprite, grade:Grade, age:number) {
   const tex = maps["Blast-"+grade];
@@ -188,14 +188,14 @@ const models = [...s.bots, ...s.bosses].map((b) => {
   scene.add(group);
   const label = document.createElement("div");
   label.style.cssText =
-    "position:fixed;pointer-events:none;font:700 11px system-ui;color:white;text-shadow:0 1px 2px black;background:#281b20e8;border-radius:6px;padding:2px 6px 4px 23px;transform:translate(-50%,-100%);white-space:nowrap";
+    "position:fixed;pointer-events:none;font:700 11px 'Segoe UI',Arial,system-ui,sans-serif;color:#fff7e2;text-shadow:0 1px 2px #261005;background:linear-gradient(#6b3a1ef0,#44210ef2);border:1.5px solid #c78b4d;box-shadow:0 2px 6px #1c0b0488;border-radius:8px;padding:3px 7px 4px 25px;transform:translate(-50%,-100%);white-space:nowrap;z-index:1";
   label.hidden = true;
   label.innerHTML =
-    '<img alt="" style="position:absolute;left:-4px;top:-3px;border-radius:50%;width:24px;height:24px;object-fit:cover;object-position:top;border:1px solid #f8cc85"><span></span><i style="display:block;height:3px;background:#ff7057;border-radius:2px"></i>';
+    '<img alt="" style="position:absolute;left:-4px;top:50%;transform:translateY(-50%);border-radius:50%;width:24px;height:24px;object-fit:cover;object-position:top;border:1.5px solid #f4c26f;background:#4b2611"><span></span><i style="display:block;height:4px;margin-top:2px;background:linear-gradient(90deg,#ff9468,#e54234);border-radius:3px"></i>';
   label.querySelector("img")!.src = portraits[+!!boss];
   if (boss)
     label.style.cssText +=
-      ";font-size:13px;border:1px solid #fdb955;color:#ffe292;background:#28132a";
+      ";font-size:12.5px;border:2px solid #ffca57;color:#ffe694;background:linear-gradient(#5c2c18f5,#33160cf7);box-shadow:0 0 10px #ffb32c55,0 3px 8px #1c0a03aa";
   document.body.append(label);
   const bar = label.querySelector("i")!,
     text = label.querySelector("span")!;

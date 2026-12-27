@@ -44,7 +44,7 @@ for (let i = 0; i < WIDTH * HEIGHT; i++)
   }
 const status = document.createElement("div");
 status.style.cssText =
-  "position:fixed;left:50%;top:20%;transform:translateX(-50%);padding:7px 15px;border-radius:24px;background:#082424ed;font:bold 13px system-ui;pointer-events:none";
+  "position:fixed;left:50%;top:18%;transform:translateX(-50%);padding:7px 16px;border-radius:24px;background:linear-gradient(#743e1ff0,#4a230ef2);border:2px solid #d99b56;box-shadow:inset 0 1px 0 #ffdf9e55,0 4px 12px #200c0488;font:800 13px 'Segoe UI',Arial,system-ui,sans-serif;text-shadow:0 1px 2px #2a1004;pointer-events:none;z-index:3";
 document.body.append(status);
 let previous: T.Sprite | undefined;
 export function updateBush() {
@@ -55,7 +55,8 @@ export function updateBush() {
   status.hidden = !inside && s.reveal <= 0;
   if (status.hidden) return;
   const near = inside && s.bots.some((b) => b.hp > 0 && !hidden(s.pos, 0, b));
-  status.style.color = s.reveal > 0 || near ? "#ffbf85" : "#8affcf";
+  status.style.color = s.reveal > 0 || near ? "#ffd08a" : "#9dff9d";
+  status.style.borderColor = s.reveal > 0 || near ? "#f29b4b" : "#7dd96b";
   status.textContent =
     s.reveal > 0
       ? "LỘ VỊ TRÍ · " + (Math.ceil(s.reveal * 10) / 10).toFixed(1) + "s"

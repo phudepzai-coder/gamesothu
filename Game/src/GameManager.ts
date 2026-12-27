@@ -148,7 +148,7 @@ function frame(now: number) {
   if (badge.textContent !== label) {
     badge.textContent = label;
     badge.style.color =
-      tile(n) === "r" || s.cooldown > 0 ? "#ffcf8a" : "#63ffe0";
+      tile(n) === "r" || s.cooldown > 0 ? "#ffc878" : "#9dff9d";
   }
   animateFox(dt, now / 1000);
   sun.position.set(x - 9, 18, z + 6);

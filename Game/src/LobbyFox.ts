@@ -9,6 +9,9 @@ export function mountFox(cabin: HTMLElement) {
     portrait.width = 864;
     portrait.height = 1152;
     portrait.style.cssText = "position:absolute;pointer-events:none;left:37%;top:6%;transform:translateX(-50%);height:86%";
+    const charIcon = document.createElement("canvas");
+    charIcon.width = charIcon.height = 180;
+    charIcon.style.cssText = "position:absolute;top:60%;left:5.75%;width:7.2%;height:11.2%;border-radius:18%;border:.16cqw solid #f0bd6e;box-shadow:inset 0 .12cqw .2cqw #ffdf9e55,0 .16cqw .35cqw #34160799;background:radial-gradient(#b57644,#7d4724);pointer-events:none";
     const image = new Image();
     image.onload = () => {
       const ctx = portrait.getContext("2d")!;
@@ -25,13 +28,14 @@ export function mountFox(cabin: HTMLElement) {
         if(y>1077) pixels[i+3]=0;
       }
       ctx.putImageData(frame,0,0);
+      charIcon.getContext("2d")!.drawImage(portrait, 150, 125, 560, 560, 0, 0, 180, 180);
     };
     image.src = bull;
     cabin.prepend(portrait);
     const avatar = new Image();
     avatar.src = bull;
     avatar.style.cssText = "position:absolute;top:5.3%;left:3.25%;width:5.55%;height:10%;border-radius:14%;object-fit:cover;object-position:50% 23%;pointer-events:none";
-    cabin.querySelector("#west")!.append(avatar);
+    cabin.querySelector("#west")!.append(avatar, charIcon);
     return () => {};
   }
   const video = document.createElement("video");
@@ -53,7 +57,7 @@ export function mountFox(cabin: HTMLElement) {
   new MutationObserver(sync).observe(cabin.parentElement!, {
     subtree: true,
     attributes: true,
-    attributeFilter: ["hidden", "data-motion"],
+    attributeFilter: ["hidden", "data-motion", "data-hero"],
   });
   const w = (layer.width = 360),
     h = (layer.height = 640);
@@ -120,7 +124,8 @@ export function mountFox(cabin: HTMLElement) {
   video.addEventListener("loadeddata", draw);
   function sync() {
     const info = document.getElementById("foxDetail");
-    const host = info && !info.hidden ? info : cabin;
+    const host =
+      info && !info.hidden && info.dataset.hero !== "buffalo" ? info : cabin;
     if (layer.parentElement !== host) host.prepend(shadow, layer);
     if (document.hidden || host.closest("[hidden],[data-motion=off]"))
       video.pause();
