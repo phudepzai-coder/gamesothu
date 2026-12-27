@@ -1,3 +1,4 @@
+import { motion } from "./Momentum";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Bot } from "./GameState";
@@ -225,6 +226,11 @@ export function makeNpc(b: Bot) {
     head.position.y = 1.27 + bob;
     head.rotation.x = -0.34 + 0.055 * stride;
     chest.position.y = 0.73 + bob;
+    const m = motion(b),
+      sn = Math.sin(group.rotation.y),
+      cs = Math.cos(group.rotation.y);
+    group.rotation.x = m.tiltX * sn + m.tiltZ * cs;
+    group.rotation.z = -m.tiltX * cs + m.tiltZ * sn;
     chest.rotation.y = stride * 0.1;
     arm.position.y = hand.position.y = 0.91 + bob;
     const delta = b.angle - group.rotation.y;

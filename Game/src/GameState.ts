@@ -4,7 +4,7 @@ export type Kind = keyof typeof cfg.types;
 // Ô cố định của Cáo theo thứ tự Q, W, E.
 export const foxSlots: readonly Kind[] = ["Bow", "Bomb", "Shotgun"];
 export type Item = Kind | "Medkit";
-export type Target = Point & { hp: number };
+export type Target = Point & { hp: number; airborne?: number };
 export type Bot = Target & {
   name: "villager" | "Iron Golem";
   home: Point;
@@ -21,6 +21,9 @@ export type Bot = Target & {
 
 export type Shot = Point & {
   grade: Grade;
+  fuse: number;
+  travelTime: number;
+  rolling?: boolean;
   enemy: boolean;
   damage: number;
   active: boolean;
@@ -68,6 +71,8 @@ const bosses = cfg.boss.homes.map(([x, z]): Boss => ({
   cooldowns: { Bow: 0, Bomb: 0, Shotgun: 0 },
 }));
 export const state = {
+  spin: 0,
+  weaponRanks: { Bow: 1, Bomb: 1, Shotgun: 1 },
   pos: point(spawn),
   hp: 100,
   reveal: 0,
@@ -101,6 +106,8 @@ export const state = {
     active: false,
     grade: "gold",
     enemy: false,
+    fuse: 0,
+    travelTime: 0,
     damage: 0,
     kind: "Bow",
     angle: 0,
@@ -119,6 +126,5 @@ export const state = {
   cooldown: 0,
   dash: null as null | { origin: Point; end: Point; elapsed: number },
   angle: 0,
-  locked: true,
   stick: { x: 0, z: 0 },
 };

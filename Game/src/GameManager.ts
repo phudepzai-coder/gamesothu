@@ -1,3 +1,5 @@
+import { updateForces } from "./Momentum";
+import { buffalo } from "./HeroKit";
 import { startFx, endFx } from "./CombatFx";
 import { tuning } from "./RibbonBatch";
 import { mustRotate } from "./Screen";
@@ -19,7 +21,7 @@ import { scene, roofs, sun } from "./MapRenderer";
 import { tile, X, Z, home } from "./MapLoader";
 import { hero, animateFox } from "./Character";
 import { move } from "./Movement";
-import { camera, follow, focus } from "./Camera";
+import { camera, follow } from "./Camera";
 import { bind } from "./Input";
 import { state as s } from "./GameState";
 import { id, dist } from "./Pathfinding";
@@ -94,17 +96,9 @@ for (let i = 0; i < WIDTH * HEIGHT; i++) {
               : "#9bbd5e");
   map.fillRect(X(i) * 2, Z(i) * 2, 2, 2);
 }
-map.canvas.onclick = (e) => {
-  s.locked = false;
-  const visibleWidth = Math.min(
-    WIDTH,
-    (HEIGHT * map.canvas.clientWidth) / map.canvas.clientHeight,
-  );
-  focus.x =
-    (e.offsetX / map.canvas.clientWidth) * visibleWidth +
-    ((WIDTH - visibleWidth) * s.pos.x) / WIDTH;
-  focus.z = (e.offsetY / map.canvas.clientHeight) * HEIGHT;
-};
+// Bản đồ chỉ hiển thị thông tin, chặn thao tác xuyên xuống sân chơi.
+map.canvas.oncontextmenu = (event) => event.preventDefault();
+map.canvas.onwheel = (event) => event.preventDefault();
 const base = map.getImageData(0, 0, 360, 180);
 const badge = document.querySelector<HTMLElement>("#dash")!;
 let lastFrame = performance.now();
@@ -135,20 +129,22 @@ function frame(now: number) {
 
     advance(step);
     villagers(step);
+    updateForces(step);
     channel(step);
     accumulator -= step;
   }
-  follow(dt);
+  follow();
   const { x, z } = s.pos,
     n = id(s.pos);
   hero.position.set(x, tile(n) === "r" ? -0.27 : tile(n) === "B" ? 0.06 : 0, z);
   hero.rotation.y = s.angle;
+  const skillName = buffalo ? "HÚC" : "LƯỚT";
   const label =
     tile(n) === "r"
-      ? "DƯỚI NƯỚC · KHÓA VŨ KHÍ & LƯỚT"
+      ? "DƯỚI NƯỚC · KHÓA VŨ KHÍ & " + skillName
       : s.cooldown > 0
-        ? "R · LƯỚT · " + Math.ceil(s.cooldown) + "s"
-        : "R · LƯỚT · SẴN SÀNG";
+        ?  "R · " + skillName + " · " + Math.ceil(s.cooldown) + "s"
+        : "R · " + skillName + " · SẴN SÀNG";
   if (badge.textContent !== label) {
     badge.textContent = label;
     badge.style.color =
@@ -216,9 +212,6 @@ function frame(now: number) {
       " △ · " +
       length.toFixed(1) +
       " ô";
-    document.querySelector("#lock")!.textContent = s.locked
-      ? "◆ CAMERA THEO NHÂN VẬT"
-      : "◇ KÉO CHUỘT TRÁI ĐỂ XEM";
     frames = 0;
     since = now;
   }

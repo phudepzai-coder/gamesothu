@@ -1,4 +1,6 @@
-import { reach, type Grade } from "./Quality";
+import { grades, type Grade } from "./Quality";
+import { bombDistance, buffalo, kit, spear, cooldown, playerRange as reach } from "./HeroKit";
+import { strike } from "./Skill";
 import { foxSlots } from "./GameState";
 import { revealDuration } from "./Visibility";
 import { state as s, type Kind } from "./GameState";
@@ -11,7 +13,7 @@ export abstract class Weapon {
 }
 export class Bomb extends Weapon {
   cast(a: number, length: number, g: Grade) {
-    launch("Bomb", a, Math.min(length, reach("Bomb", g)), s.pos, false, g);
+    launch("Bomb", a, bombDistance(length, g), s.pos, false, g);
   }
 }
 export class Bow extends Weapon {
@@ -27,7 +29,7 @@ export class Shotgun extends Weapon {
         "Shotgun",
         a +
           ((d.pellets === 1 ? 0 : i / (d.pellets - 1) - 0.5) *
-            d.arc *
+            kit.arc *
             Math.PI) /
             180,
         reach("Shotgun", g),
@@ -38,14 +40,21 @@ export class Shotgun extends Weapon {
       );
   }
 }
+class Spear extends Weapon {
+  cast(angle: number, _length: number, grade: Grade) {
+    s.spin = spear.duration;
+    strike(reach("Bow", grade), spear.damage + cfg.damageStep * grades[grade].step);
+  }
+}
 const weapons: Record<Kind, Weapon> = {
   Bomb: new Bomb(),
-  Bow: new Bow(),
+  Bow: buffalo ? new Spear() : new Bow(),
   Shotgun: new Shotgun(),
 };
 export function use(index: number, target: Point) {
   const slot = s.slots[index];
   if (
+    (buffalo && (s.dash || s.spin > 0)) ||
     inWater(s.pos) ||
     !slot ||
     slot.kind !== foxSlots[index] ||
@@ -57,5 +66,5 @@ export function use(index: number, target: Point) {
   s.held = slot.kind;
   s.angle = a;
   weapons[slot.kind].cast(a, dist(s.pos, target), slot.grade);
-  slot.remaining = defs[slot.kind].cooldown;
+  slot.remaining = cooldown(slot.kind);
 }

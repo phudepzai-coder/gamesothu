@@ -1,4 +1,5 @@
-import { grades, art, reach } from "./Quality";
+import { grades } from "./Quality";
+import { buffalo, playerArt as art, playerRange as reach, weaponName } from "./HeroKit";
 import { foxSlots } from "./GameState";
 import { autoScreen, syncOrientation } from "./Screen";
 import { state as s } from "./GameState";
@@ -8,7 +9,7 @@ import { use } from "./Weapon";
 import { hidden } from "./Visibility";
 import { inWater, clear, dist, type Point } from "./Pathfinding";
 import { heal } from "./PickupChannel";
-import cfg from "../weapons.json";
+
 
 const mobile = document.createElement("div");
 mobile.id = "mobile";
@@ -61,7 +62,7 @@ html.touch,html.touch body{width:100%;height:100%;overflow:hidden;overscroll-beh
 <div id="life"><span></span><div><i></i></div></div><div id="notice"></div>
 <div id="stick" aria-label="Di chuyển"><i></i></div>
 <div id="pad">
-<button id="roll" aria-label="Kỹ năng lướt"><svg viewBox="0 0 56 44" fill="#ffedb4"><path d="M3 14L24 14L18 21H1ZM8 26H19L14 32H4ZM22 3L53 21L16 42L29 22Z"/></svg>Lướt<em></em></button>
+<button id="roll" aria-label="Kỹ năng ${buffalo ? "húc" : "lướt"}"><svg viewBox="0 0 56 44" fill="#ffedb4"><path d="M3 14L24 14L18 21H1ZM8 26H19L14 32H4ZM22 3L53 21L16 42L29 22Z"/></svg>${buffalo ? "Húc" : "Lướt"}<em></em></button>
 <button id="heal" aria-label="Hồi máu nhanh"><i class="icon" style="background-image:var(--Medkit)"></i><span></span></button>
 ${[1, 2, 3].map((n) => '<button data-slot="' + n + '" aria-label="Vũ khí ' + n + '" id="fire' + (n - 1) + '"><i class="icon"></i><span>' + n + "</span><em></em></button>").join("")}
 </div><div id="aimDot" hidden></div>`;
@@ -142,7 +143,6 @@ stick.onpointerdown = (e) => {
   left = e.pointerId;
   stick.setPointerCapture(left);
   s.path = [];
-  s.locked = true;
   steer(e);
 };
 stick.onpointermove = steer;
@@ -214,14 +214,24 @@ for (const [i, key] of ["fire0", "fire1", "fire2", "roll"].entries()) {
     const p = aimPoint();
     if (action === 3) dash(p);
     else if (s.slots[action]) use(action, p);
-    else say("Chưa nhặt " + cfg.types[foxSlots[action]].name);
+    else say("Chưa nhặt " + weaponName(foxSlots[action]));
     cancel();
   };
   btn.onlostpointercapture = (e) => {
     if (e.pointerId === right) cancel();
   };
 }
-el("heal").onclick = () => say(heal());
+// Ngón thứ hai vẫn nhận pointerdown khi joystick đang giữ ngón thứ nhất.
+// Chỉ dùng click cho bàn phím hoặc công nghệ hỗ trợ, tránh dùng hai hộp.
+const healButton = el("heal");
+healButton.onpointerdown = (e) => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  say(heal());
+};
+healButton.onclick = (e) => {
+  if (e.detail === 0) say(heal());
+};
 export function touchHud() {
   if (!enabled) return;
   const wet = inWater(s.pos);
@@ -259,7 +269,7 @@ export function touchHud() {
       icon.style.opacity = slot ? "1" : ".32";
       btn.querySelector("span")!.textContent = slot
         ? grades[slot.grade ?? "gold"].name
-        : cfg.types[foxSlots[i]].name;
+        : weaponName(foxSlots[i]);
     }
     btn.querySelector("em")!.textContent = wet
       ? "🔒"

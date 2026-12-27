@@ -1,12 +1,13 @@
 import { bombPosition } from "./CombatFx";
-import { grades, art, reach } from "./Quality";
+import { grades } from "./Quality";
+import { bombDistance, buffalo, kit, playerArt as art, playerRange as reach, weaponName, cooldown } from "./HeroKit";
 import { enabled as mobile, heldAction } from "./Mobile";
 import { dashEnd } from "./Skill";
 import { inWater, dist } from "./Pathfinding";
 import { foxSlots } from "./GameState";
 import { blocked } from "./PickupChannel";
 import { id } from "./Pathfinding";
-import { equip, itemSprite, updateItems } from "./Items";
+import { drawBlast, equip, itemSprite, updateItems } from "./Items";
 import * as T from "three";
 import cfg from "../weapons.json";
 import { state as s } from "./GameState";
@@ -63,7 +64,7 @@ const items = s.pickups.map(() => ({
 }));
 
 const disc = flat(new T.CircleGeometry(1, 32));
-const fanAngle = radians(defs.Shotgun.arc);
+const fanAngle = radians(kit.arc);
 function radians(deg: number) {
   return (deg * Math.PI) / 180;
 }
@@ -104,9 +105,15 @@ function preview() {
         ? dist(s.pos, end)
         : 0
       : i === 1
-        ? Math.min(dist(s.pos, cursor), reach("Bomb", slot?.grade))
+        ? bombDistance(dist(s.pos, cursor), slot?.grade)
         : reach(foxSlots[i], slot?.grade);
   if (!length) return;
+  if (buffalo && i === 0) {
+    endpoint.visible = true;
+    endpoint.position.set(s.pos.x,0.16,s.pos.z);
+    endpoint.scale.setScalar(length);
+    return;
+  }
   const x = Math.sin(a) * length,
     z = Math.cos(a) * length;
   guide.visible = true;
@@ -170,11 +177,11 @@ export function hud(now: number) {
       icon.style.opacity = w ? "1" : ".32";
       el.querySelector("span")!.textContent = w
         ? grades[w.grade ?? "gold"].name
-        : defs[foxSlots[i]].name;
+        : weaponName(foxSlots[i]);
     }
     const cd = w?.remaining ?? 0;
     el.querySelector("i")!.style.height = w
-      ? (cd / defs[w.kind].cooldown) * 100 + "%"
+      ? (cd / cooldown(w.kind)) * 100 + "%"
       : "0";
     el.querySelector("em")!.textContent = inWater(s.pos)
       ? "🔒"
@@ -198,7 +205,7 @@ export function hud(now: number) {
         ? "Đang nhặt " +
           (pickup.kind === "Medkit"
             ? "Hộp máu"
-            : defs[pickup.kind].name + " " + grades[pickup.grade].name) +
+            : weaponName(pickup.kind) + " " + grades[pickup.grade].name) +
           " · " +
           Math.floor((pickup.progress / cfg.channelSeconds) * 100) +
           "%"
@@ -252,14 +259,21 @@ export function hud(now: number) {
   });
   s.shots.forEach((p, i) => {
     const { body: m, shadow } = visuals[i];
+    if (p.active && p.kind === "Explosion") {
+      shadow.visible = false;
+      m.position.set(p.x, 0.66 + p.age*1.5, p.z);
+      m.material.rotation = 0;
+      drawBlast(m,p.grade,p.age);
+      return;
+    }
     m.visible = shadow.visible = p.active && p.kind === "Bomb";
     if (!m.visible) return;
     equip(m, "Bomb", 0.72, p.grade);
     const at = bombPosition(p);
     if (at) m.position.copy(at);
     else m.position.set(p.x, 0.25 + p.height, p.z);
-    m.material.rotation = -p.age * 9;
+    m.material.rotation = -Math.min(p.age, p.travelTime) * 9;
     shadow.position.set(p.ox + p.range * p.dx, 0.12, p.oz + p.range * p.dz);
-    shadow.scale.setScalar((defs.Bomb.radius * p.age) / defs.Bomb.duration);
+    shadow.scale.setScalar(defs.Bomb.radius * Math.min(1, p.age / (p.travelTime || 1e-9)));
   });
 }

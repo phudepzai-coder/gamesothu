@@ -1,3 +1,7 @@
+import spears from "./spears.png?inline";
+import blasts from "./blasts.png?inline";
+import { buffalo, charge, playerArt, spear } from "./HeroKit";
+import { grips } from "./CombatFx";
 import { pose, bowFrames } from "./WeaponMotion";
 import { cursor } from "./Input";
 import { heldAction } from "./Mobile";
@@ -6,7 +10,7 @@ import { hidden } from "./Visibility";
 import * as T from "three";
 import sheet from "./items.png?inline";
 import { scene } from "./MapRenderer";
-import { paw } from "./Character";
+import { paw, weaponArm } from "./Character";
 import { state as s, type Item } from "./GameState";
 import { camera } from "./Camera";
 import { tile } from "./MapLoader";
@@ -16,6 +20,48 @@ import silver from "./silver.png?inline";
 import gold from "./gold.png?inline";
 import ultimate from "./ultimate.png?inline";
 const maps: Record<string, T.CanvasTexture> = {};
+// Tách vật thể trong từng cột, loại màu nền của bảng minh họa.
+function loadEffects(src: string, explosion: boolean) {
+  const image = new Image();
+  image.onload = () => {
+    const grades = ["bronze","silver","gold","ultimate"];
+    grades.forEach((grade,i) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 296;
+      const ctx = canvas.getContext("2d")!;
+      const left = [183,509,838,1161][i]-148;
+      ctx.drawImage(image,left,explosion ? 231 : 147,296,296,0,0,296,296);
+      const frame = ctx.getImageData(0,0,296,296);
+      const pixels = frame.data;
+      const bg = pixels.slice(4*126*296,4*126*296+3);
+      for (let y=0;y<296;y++) for(let x=0;x<296;x++){
+        const j = (y*296+x)*4;
+        const diff = Math.max(Math.abs(pixels[j]-bg[0]),Math.abs(pixels[j+1]-bg[1]),Math.abs(pixels[j+2]-bg[2]));
+        const mask = explosion ? (148-Math.hypot(x-148,y-148))/26 :
+          (Math.abs(x+y-294)<62 && y<286 ? 1 : 0);
+        pixels[j+3] = 255 * Math.min(1,mask, (diff- (explosion ? 19 : 16))/(explosion ? 88 : 23));
+      }
+      ctx.putImageData(frame,0,0);
+      const key = (explosion ? "Blast-" : "Spear-")+grade;
+      maps[key] = new T.CanvasTexture(canvas);
+      maps[key].colorSpace = T.SRGBColorSpace;
+      if(!explosion) document.documentElement.style.setProperty("--"+key,"url("+canvas.toDataURL()+")");
+    });
+  };
+  image.src = src;
+}
+loadEffects(blasts,true);
+if(buffalo) loadEffects(spears,false);
+
+export function drawBlast(sprite:T.Sprite, grade:Grade, age:number) {
+  const tex = maps["Blast-"+grade];
+  sprite.visible = !!tex;
+  if(!tex) return;
+  const t = age / cfg.types.Bomb.effect;
+  sprite.material.map = tex;
+  sprite.material.opacity = Math.min(1,(1-t)*2);
+  sprite.scale.setScalar(cfg.types.Bomb.radius*(0.45+1.42*Math.sqrt(t)));
+}
 // Tách từng vùng của bộ ảnh khi nạp, dùng chung cho HUD và cảnh 3D.
 function loadSheet(src: string, cells: Record<string, number[]>) {
   const atlas = new Image();
@@ -112,16 +158,12 @@ export function equip(
   kind: Item,
   size: number,
   grade?: Grade,
+  enemy = false,
 ) {
   sprite.visible = true;
-  sprite.material.map = maps[kind === "Medkit" ? kind : art(kind, grade)];
+  sprite.material.opacity = 1;
+  sprite.material.map = maps[kind === "Medkit" ? kind : (enemy ? art : playerArt)(kind, grade)] ?? maps[art("Bow")];
   sprite.scale.setScalar(size);
-}
-function hand(parent: T.Group) {
-  const m = itemSprite(parent);
-  m.position.set(0.41, 0.69, 0.27);
-  m.material.rotation = -0.65;
-  return m;
 }
 import { makeNpc } from "./NpcModel";
 import villager from "./villager.png?inline";
@@ -140,7 +182,8 @@ const models = [...s.bots, ...s.bosses].map((b) => {
   const boss = s.bosses.find((v) => v === b);
   const { group, hand: arm, animate } = makeNpc(b);
   const weapon = itemSprite(arm);
-  weapon.position.set(boss ? 0.16 : 0.1, boss ? -0.54 : -0.32, 0.24);
+  grips.set(b, weapon);
+  weapon.position.set(boss ? 0.127 : 0.082, boss ? -0.544 : -0.327, boss ? 0.058 : 0.027);
   weapon.material.rotation = -0.65;
   scene.add(group);
   const label = document.createElement("div");
@@ -173,18 +216,27 @@ const models = [...s.bots, ...s.bosses].map((b) => {
   }
   return { b, boss, group, label, bar, text, weapon, tell, animate };
 });
-const held = hand(paw),
+const held = itemSprite(paw()),
   vec = new T.Vector3();
-held.position.set(0.08, -0.3, 0.29);
+grips.set(s, held);
+held.position.set(0.138, -0.325, 0.038);
 export function updateItems(now: number) {
   const selected =
     s.slots[heldAction()] ?? s.slots.find((w) => w?.kind === s.held);
+  const arm = paw();
+  if (held.parent !== arm) arm.add(held);
+  held.position.x = weaponArm() ? 0.138 : -0.138;
   held.visible = !!selected;
   held.material.depthTest = false;
   held.renderOrder = 5;
   if (selected) {
-    equip(held, selected.kind, 1.06, selected.grade);
-    pose(
+    equip(held, selected.kind, selected.kind === "Bomb" ? 0.65 : 1.22, selected.grade);
+    if (buffalo && selected.kind === "Bow") {
+      held.scale.setScalar(s.spin > 0 ? 2.05 : 1.48);
+      held.center.set(0.28,0.28);
+      const angle = s.angle + (s.spin > 0 ? 2*Math.PI*(1-s.spin/spear.duration) : 0);
+      held.material.rotation = Math.atan2(-0.82*Math.cos(angle),Math.sin(angle))-Math.PI/4;
+    } else pose(
       held,
       s,
       selected.kind,
@@ -205,8 +257,9 @@ export function updateItems(now: number) {
         return;
       }
       group.position.set(b.x, tile(id(b)) === "r" ? -0.26 : 0, b.z);
+      if (b.airborne && b.airborne > 0) group.position.y += 1.55*Math.sin(Math.PI*b.airborne/charge.lift);
       animate(now, !!boss?.windup);
-      equip(weapon, b.weapon, boss ? 0.85 : 0.76, b.grade);
+      equip(weapon, b.weapon, boss ? 0.85 : 0.76, b.grade, true);
       pose(
         weapon,
         b,

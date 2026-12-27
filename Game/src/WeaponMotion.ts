@@ -2,6 +2,7 @@ import * as T from "three";
 import { state as s, type Kind } from "./GameState";
 import type { Grade } from "./Quality";
 import { colors, bolt, shine, strip } from "./RibbonBatch";
+import { buffalo } from "./HeroKit";
 import { nowFx, triggers } from "./CombatFx";
 import { camera } from "./Camera";
 import cfg from "../weapons.json";
@@ -85,8 +86,6 @@ export function bowFrames(src: HTMLCanvasElement, g: Grade) {
     return tex;
   });
 }
-const anchor = new T.Vector3(),
-  release = new T.Vector3();
 const point = new T.Vector3(),
   tip = new T.Vector3(),
   base = new T.Vector3(),
@@ -102,8 +101,6 @@ export function pose(
   angle: number,
   charge?: number,
 ) {
-  if (!sprite.userData.rest) sprite.userData.rest = sprite.position.clone();
-  sprite.position.copy(sprite.userData.rest);
   const time = nowFx(),
     event = triggers.get(owner);
   let tracking = aimTimes.get(owner);
@@ -116,6 +113,10 @@ export function pose(
     tracking.start = time;
   }
   const age = event?.kind === kind ? Math.max(0, time - event.time) : 100;
+  if (kind === "Bomb" && age < (owner === s && buffalo ? cfg.player.buffalo.rollDuration : cfg.types.Bomb.duration)) {
+    sprite.visible = false;
+    return;
+  }
   const direction = age < 0.2 && event ? event.angle : angle;
   const rot = Math.atan2(-0.82 * Math.cos(direction), Math.sin(direction));
   const gun = kind === "Shotgun";
@@ -126,24 +127,10 @@ export function pose(
         : (1 - (age - 0.05) / 0.2) ** 2
       : 0;
   const size = sprite.scale.x;
-  // Lúc nhả đạn đưa điểm bắn về đúng gốc vệt sáng rồi trả vũ khí về khớp tay.
-  if (kind !== "Bomb" && (age < 0.25 || owner === s) && sprite.parent) {
-    const origin = owner === s ? s.pos : (owner as { x: number; z: number });
-    const offset = (gun ? 1.03 : 0.93) - size * 0.46;
-    release.set(
-      origin.x + Math.sin(direction) * offset,
-      0.73,
-      origin.z + Math.cos(direction) * offset,
-    );
-    anchor.copy(release);
-    sprite.parent.worldToLocal(anchor);
-    sprite.position.lerp(
-      anchor,
-      owner === s ? 1 : 1 - Math.max(0, (age - 0.06) / 0.19),
-    );
-  }
-
-  sprite.center.set(0.5 + recoil * 0.054, 0.5 + recoil * 0.059);
+  // Neo đúng cán súng, tay cầm cung và đáy bom vào khớp bàn tay.
+  if (gun) sprite.center.set(0.34, 0.32);
+  else if (kind === "Bow") sprite.center.set(0.59, 0.5);
+  else sprite.center.set(0.45, 0.35);
   sprite.material.rotation = gun
     ? rot - 0.83 + recoil * 0.087 * (Math.cos(rot) > 0 ? 1 : -1)
     : 0;
@@ -169,7 +156,7 @@ export function pose(
     .copy(right)
     .multiplyScalar(Math.cos(rot))
     .addScaledVector(up, Math.sin(rot));
-  tip.copy(point).addScaledVector(axis, size * (0.485 - 0.28 * draw));
+  tip.copy(point).addScaledVector(axis, size * (gun ? 0.78 : 0.395 - 0.28 * draw));
   base.copy(point).addScaledVector(axis, -size * 0.4);
   if (draw > 0) shine(tip, size * 0.22, g, draw * 0.93);
   if (g === "ultimate") {

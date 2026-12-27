@@ -1,15 +1,19 @@
+import bull from "./buffalo.png?inline";
+import { buffalo, selectionKey } from "./HeroKit";
+import type { Progress, UpgradeMenu } from "./Progress";
 import picture from "./roster.png?inline";
-import { hero } from "../characters.json";
-import { types } from "../weapons.json";
+import { mountFoxDetail } from "./FoxDetail";
 
 const names = ["Cáo", "Gấu mèo", "Thỏ", "Gấu", "Mèo", "Sói", "Lửng", "Cú"];
 const levels = [5, 4, 3, 4, 2, 1, 1, 1];
 export function mountRoster(
   root: HTMLElement,
-  data: { gold: number; gems: number },
+  data: { fox: Progress; gold: number; gems: number },
   syncFox: () => void,
   open: (title: string, content: string) => void,
   reward: (i: number) => void,
+  skins: () => void,
+  menu: UpgradeMenu,
 ) {
   const cabin = root.querySelector<HTMLElement>("#cabin")!;
   const trigger = cabin.querySelector<HTMLButtonElement>("#fox")!;
@@ -48,9 +52,33 @@ export function mountRoster(
  <div id="cards" aria-label="Danh sách nhân vật"></div>
  <div id="track"><div></div></div><button id="more" aria-label="Cuộn danh sách">▼</button>`;
   root.append(page);
+  const detail = mountFoxDetail(root, page, menu, data, open, reward, skins);
   const cards = page.querySelector<HTMLElement>("#cards")!;
   const more = page.querySelector<HTMLButtonElement>("#more")!;
   const thumb = page.querySelector<HTMLElement>("#track div")!;
+  function choose(isBull: boolean) {
+    if (buffalo === isBull) {
+      show(false);
+      return;
+    }
+    try {
+      localStorage.setItem(selectionKey, isBull ? "buffalo" : "fox");
+      location.reload();
+    } catch {
+      open("Chọn nhân vật", "Hãy bật lưu trữ của trình duyệt để đổi nhân vật.");
+    }
+  }
+  function confirmHero(isBull: boolean) {
+    const paused = root.querySelector("#play")?.textContent === "TIẾP TỤC";
+    open(isBull ? "Trâu · Húc" : "Cáo · Lướt",
+      (isBull ? "Giáo xoay 360° · Bom lăn · Shotgun diện rộng<br>Lấy đà 0,25 giây rồi húc và hất tung kẻ địch." :
+        "Cung · Bom ném · Shotgun tầm xa") +
+      (paused && buffalo !== isBull ? "<br>Đổi nhân vật sẽ bắt đầu trận mới." : ""));
+    menu.option(buffalo === isBull ? "Về sảnh" : "Chọn nhân vật", () => {
+      root.querySelector<HTMLDialogElement>("#panel")!.close();
+      choose(isBull);
+    });
+  }
   // Dùng chính các ô hình trong ảnh mẫu làm thẻ có thể bấm và cuộn.
   for (let i = 0; i < 12; i++) {
     const btn = document.createElement("button");
@@ -58,27 +86,42 @@ export function mountRoster(
       y = [234, 415, 595][Math.floor(i / 4)];
     btn.style.backgroundPosition =
       (x / (1344 - 169)) * 100 + "% " + (y / (756 - 172)) * 100 + "%";
+    if (i === 1) {
+      const btn = document.createElement("button");
+      btn.id = "buffaloCard";
+      btn.setAttribute("aria-label","Trâu");
+      btn.setAttribute("aria-pressed", String(buffalo));
+      btn.style.cssText = "background:linear-gradient(#fff0c6,#c87833);border:.38cqw solid #904c23;overflow:hidden;box-shadow:0 .35cqw .5cqw #301805";
+      const image = new Image();
+      image.src = bull;
+      image.style.cssText = "width:100%;height:74%;object-fit:cover;object-position:50% 23%;display:block";
+      btn.append(image, buffalo ? "✓ TRÂU" : "TRÂU");
+      btn.style.font = "bold 1.45cqw Arial";
+      btn.onclick = () => confirmHero(true);
+      cards.append(btn);
+    }
+    if (i === 11) break;
     if (i >= 8) {
       btn.className = "locked";
       btn.innerHTML = "<span>Đang khóa</span>";
       btn.onclick = () => open("Đang khóa", "Nhân vật này chưa ra mắt.");
     } else {
       btn.setAttribute("aria-label", names[i] + " · Cấp " + levels[i]);
-      btn.setAttribute("aria-pressed", String(!i));
+      btn.setAttribute("aria-pressed", String(!i && !buffalo));
       const portrait =
         '<div class="headshot" style="background-position:-' +
         (x + 29) +
         "px -" +
         (y + 12) +
         'px"></div>';
-      btn.onclick = () =>
-        open(
-          names[i] + " · Cấp " + levels[i],
-          portrait +
-            (i
-              ? "Xem trước · Chưa mở chơi.<br>Chưa có chỉ số và kỹ năng chính thức."
-              : `<b style="color:#287043">Đang chọn · 100 HP</b><br>Nhanh tay · Tốc độ nhặt đồ +${Math.round((hero.pickupSpeed - 1) * 100)}%<br>Lướt · ${hero.dash.range} ô · Hồi ${hero.dash.cooldown} giây<hr>Phẩm chất Vàng<br>1 · Cung · ${types.Bow.damage} sát thương<br>2 · Bom · Tối đa ${types.Bomb.damage} sát thương<br>3 · Shotgun · ${types.Shotgun.pellets} viên × ${types.Shotgun.damage} sát thương`),
-        );
+      btn.onclick = i
+        ? () =>
+            open(
+              names[i] + " · Cấp " + levels[i],
+              portrait +
+                "Xem trước · Chưa mở chơi.<br>Chưa có chỉ số và kỹ năng chính thức.",
+            )
+        : buffalo ? () => confirmHero(false) : detail.show;
     }
     cards.append(btn);
   }
@@ -95,7 +138,22 @@ export function mountRoster(
       behavior: "smooth",
     });
   const values = page.querySelectorAll<HTMLElement>(".amount");
+  const fox = cards.querySelector<HTMLButtonElement>("button")!;
+  const badge = document.createElement("span");
+  badge.style.cssText =
+    "position:absolute;left:18%;width:64%;bottom:6.7%;font:bold 1.02cqw Arial;background:#d69746;border-radius:1cqw;color:#fff7dd;text-shadow:0 1px 2px #683214";
+  fox.append(badge);
+  if (buffalo) {
+    const overlay = document.createElement("div");
+    overlay.style.cssText = "position:absolute;left:0;top:0;width:100%;height:19%;background:#814522;border-radius:.65cqw;font:bold 1.25cqw Arial;display:grid;place-items:center";
+    overlay.textContent = "CÁO";
+    fox.append(overlay);
+    trigger.ariaLabel = "Nhân vật Trâu";
+  }
   function update() {
+    badge.textContent = "Cấp " + data.fox.level;
+    fox.setAttribute("aria-label", "Cáo · " + badge.textContent);
+    detail.update();
     values[0].textContent = data.gold.toLocaleString("en-US");
     values[1].textContent = data.gems.toLocaleString("en-US");
     values.forEach(
@@ -120,5 +178,9 @@ export function mountRoster(
   trigger.onclick = () => show(true);
   page.querySelector<HTMLButtonElement>("#rosterBack")!.onclick = () =>
     show(false);
-  return { update, visible: () => !page.hidden, back: () => show(false) };
+  return {
+    update,
+    visible: () => !page.hidden || detail.visible(),
+    back: () => (detail.visible() ? detail.back() : show(false)),
+  };
 }

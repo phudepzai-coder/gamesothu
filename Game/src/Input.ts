@@ -9,7 +9,7 @@ export let updateAim = () => {};
 import { WIDTH, HEIGHT } from "./MapLoader";
 import { dash } from "./Skill";
 import * as T from "three";
-import { camera, focus, change } from "./Camera";
+import { camera } from "./Camera";
 import { state } from "./GameState";
 import { route } from "./Pathfinding";
 export function bind(canvas: HTMLCanvasElement) {
@@ -65,7 +65,7 @@ export function bind(canvas: HTMLCanvasElement) {
         ? route(state.dash?.end ?? state.pos, snap({ x: p.x, z: p.z }))
         : [];
   };
-  canvas.onwheel = (e) => change(e.deltaY);
+  canvas.onwheel = (e) => e.preventDefault();
   window.onkeydown = (e) => {
     if (e.repeat) return;
     updateAim();
@@ -85,7 +85,6 @@ export function bind(canvas: HTMLCanvasElement) {
         const p = spawn(kind);
         if (p) {
           state.path = route(state.dash?.end ?? state.pos, point(p.cell));
-          state.locked = true;
         }
       }
       if (e.code === "KeyH") hurt(1);
@@ -97,14 +96,8 @@ export function bind(canvas: HTMLCanvasElement) {
       if (p) dash(p);
     }
     if (e.code == "KeyS") state.path = [];
-    if (e.code == "Space") Object.assign(focus, state.pos);
-    if (e.code == "KeyY") state.locked = !state.locked;
   };
   canvas.onpointermove = (e) => {
     mouse = e;
-    if (e.pointerType !== "touch" && !state.locked && e.buttons === 1) {
-      focus.x -= e.movementX * 0.02;
-      focus.z -= e.movementY * 0.025;
-    }
   };
 }

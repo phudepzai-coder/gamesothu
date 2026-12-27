@@ -1,3 +1,6 @@
+import { firstContact } from "./Contact";
+import { buffalo, kit } from "./HeroKit";
+import { impact } from "./Momentum";
 import { effects } from "./FxEvents";
 import { damage, type Grade } from "./Quality";
 import { state as s, type Kind, type Shot, type Target } from "./GameState";
@@ -18,9 +21,12 @@ export function launch(
   const p = s.shots.find((q) => !q.active);
   if (!p) return;
   p.enemy = enemy;
+  p.rolling = !enemy && buffalo && kind === "Bomb";
+  p.fuse = enemy ? 0 : kit.fuse;
+  p.travelTime = p.rolling ? (range ? cfg.player.buffalo.rollDuration : 0) : defs.Bomb.duration;
   p.grade = grade;
   p.damage =
-    damage(kind, grade) *
+    damage(kind, grade, enemy ? 1 : s.weaponRanks[kind]) *
     (s.bosses.some((b) => b === origin)
       ? cfg.boss.damageMultiplier
       : enemy
@@ -41,23 +47,21 @@ export function launch(
 export function hurt(damage: number) {
   s.hp = Math.max(0, s.hp - damage);
 }
-function hit(t: Target | null, origin: Point, damage: number, push: number) {
+function hit(t: Target | null, origin: Shot, damage: number, push: number) {
   if (t) {
     t.hp = Math.max(0, t.hp - damage);
     if ("alert" in t) t.alert = cfg.boss.alertSeconds;
   } else hurt(damage);
-  if (!push) return;
+  if (damage <= 0) return;
   const pos = t ?? s.pos;
-  const a = Math.atan2(pos.x - origin.x, pos.z - origin.z);
-  const dest = { x: pos.x + push * Math.sin(a), z: pos.z + push * Math.cos(a) };
-  if (clear(pos, dest)) {
-    if (t) Object.assign(t, dest);
-    else {
-      s.dash = null;
-      s.path = [];
-      s.pos = dest;
-    }
-  }
+  // Bom đẩy từ tâm nổ, các đạn khác đẩy theo hướng bay.
+  const r = origin.kind === "Explosion" ? dist(pos, origin) : 0;
+  impact(
+    t,
+    r ? (pos.x - origin.x) / r : origin.dx,
+    r ? (pos.z - origin.z) / r : origin.dz,
+    push,
+  );
 }
 function explode(p: Shot) {
   const d = defs.Bomb;
@@ -72,6 +76,7 @@ function explode(p: Shot) {
   }
 }
 export function advance(dt: number) {
+  s.spin = Math.max(0, s.spin - dt);
   for (const p of s.shots) {
     if (!p.active) continue;
     p.age += dt;
@@ -80,14 +85,28 @@ export function advance(dt: number) {
       continue;
     }
     if (p.kind === "Bomb") {
-      const t = Math.min(1, (p.age + 1e-9) / defs.Bomb.duration);
-      p.x = p.ox + p.dx * p.range * t;
-      p.z = p.oz + p.dz * p.range * t;
-      p.height = 4 * defs.Bomb.height * t * (1 - t);
-      if (t >= 1) explode(p);
+      // Ngòi nổ chỉ đếm sau khi bom chạm đất hoặc dừng lăn.
+      const t = p.travelTime ? Math.min(1, (p.age + 1e-9) / p.travelTime) : 1;
+      const next = { x: p.ox + p.dx * p.range * t, z: p.oz + p.dz * p.range * t };
+      if (p.rolling && p.age - dt < p.travelTime - 1e-9) {
+        const contact = firstContact(p, next, 0.27);
+        if (contact) {
+          Object.assign(p, contact.point);
+          explode(p);
+          continue;
+        }
+        if (!clear(p, next)) {
+          p.travelTime = p.age;
+          p.range = p.travel;
+        } else Object.assign(p, next);
+      } else if (!p.rolling) Object.assign(p, next);
+      p.travel = Math.hypot(p.x - p.ox, p.z - p.oz);
+      p.height = p.rolling ? 0 : 4 * defs.Bomb.height * t * (1 - t);
+      if (p.age + 1e-9 >= p.travelTime + p.fuse) explode(p);
       continue;
     }
     const d = defs[p.kind];
+    const radius = p.kind === "Shotgun" && !p.enemy ? (buffalo ? 0.16 : 0.05) : d.radius;
     const end = Math.min(p.range, p.travel + d.speed * dt);
     // Chia nhỏ bước bay để không xuyên góc tường hoặc bỏ qua mục tiêu.
     while (p.active && p.travel < end) {
@@ -104,11 +123,14 @@ export function advance(dt: number) {
         best = Infinity;
       if (p.enemy) {
         if (dist(p, s.pos) <= cfg.targetRadius + d.radius) {
-          hurt(
+          hit(
+            null,
+            p,
             p.damage *
               (p.kind === "Shotgun"
                 ? 1 - (defs.Shotgun.falloff * next) / p.range
                 : 1),
+            d.push,
           );
           p.active = false;
         }
@@ -121,7 +143,7 @@ export function advance(dt: number) {
             t.hp > 0 &&
             r <=
               (list === s.bosses ? cfg.boss.radius : cfg.targetRadius) +
-                d.radius &&
+                radius &&
             r < best
           ) {
             victim = t;
@@ -137,7 +159,7 @@ export function advance(dt: number) {
               (p.kind === "Shotgun"
                 ? (defs.Shotgun.falloff * next) / p.range
                 : 0)),
-          0,
+          d.push,
         );
         p.active = false;
       }

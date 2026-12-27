@@ -13,11 +13,17 @@ export function reach(k: Kind, g: Grade = "gold") {
   return cfg.types[k].range * (1 + grades[g].step * cfg.rangeStep);
 }
 // Chênh lệch tính cho toàn bộ loạt đạn trước khi giảm theo khoảng cách.
-export function damage(k: Kind, g: Grade = "gold") {
+export function totalDamage(k: Kind, g: Grade = "gold", rank = 1) {
+  const count = k === "Shotgun" ? cfg.types.Shotgun.pellets : 1;
   return (
-    cfg.types[k].damage +
-    (cfg.damageStep * grades[g].step) /
-      (k === "Shotgun" ? cfg.types.Shotgun.pellets : 1)
+    cfg.types[k].damage * count +
+    cfg.damageStep * grades[g].step +
+    (rank - 1) * cfg.upgradeDamage[k]
+  );
+}
+export function damage(k: Kind, g: Grade = "gold", rank = 1) {
+  return (
+    totalDamage(k, g, rank) / (k === "Shotgun" ? cfg.types.Shotgun.pellets : 1)
   );
 }
 export const art = (k: Kind, g: Grade = "gold") => k + "-" + g;

@@ -1,0 +1,464 @@
+import { mountUpgrade } from "./Upgrade";
+import {
+  fmt,
+  cap,
+  costs,
+  spent,
+  completed,
+  price,
+  goldCosts,
+  gearLevels,
+  instinctLevel,
+  milestone,
+  points,
+  improve,
+  promote,
+  required,
+  type Progress,
+  type UpgradeMenu,
+} from "./Progress";
+import art from "./fox-detail.png?inline";
+import { hero } from "../characters.json";
+import cfg from "../weapons.json";
+import { foxSlots, state, type Kind } from "./GameState";
+import { grades, type Grade, totalDamage, reach } from "./Quality";
+
+export function mountFoxDetail(
+  root: HTMLElement,
+  roster: HTMLElement,
+  menu: UpgradeMenu,
+  data: { fox: Progress; gold: number; gems: number },
+  open: (title: string, content: string) => void,
+  reward: (i: number) => void,
+  skins: () => void,
+) {
+  const page = document.createElement("div");
+  page.id = "foxDetail";
+  page.hidden = true;
+  page.setAttribute("aria-label", "Thông tin Cáo");
+  const url = URL.createObjectURL(
+    new Blob(
+      [Uint8Array.from(atob(art.split(",")[1]), (c) => c.charCodeAt(0))],
+      { type: "image/png" },
+    ),
+  );
+  page.style.backgroundImage = "url(" + url + ")";
+  page.style.setProperty("--foxArt", page.style.backgroundImage);
+  page.innerHTML = `<style>
+ #foxDetail{position:relative;width:177.777778dvh;height:100%;transform:scaleX(var(--fill,1));container-type:inline-size;background-size:100% 100%;color:#fff3cd;text-shadow:0 .13cqw .18cqw #43200a}
+ #foxDetail .stageRoom{position:absolute;left:41.3%;top:17.8%;width:24.45%;height:55.2%;border-radius:43% 43% 7% 7% / 16% 16% 4% 4%;background:var(--art) 32% 55%/410% 165%;box-shadow:inset 0 0 0 .65cqw #603217,inset 0 0 1.3cqw 1cqw #32160688,0 0 0 .24cqw #ad7042}
+ #foxDetail .foxDance{left:53.5%!important;top:14%!important;width:21.9cqw!important;z-index:1}
+ #foxDetail .foxShadow{left:46%!important;top:70%!important;width:15%!important;z-index:1}
+ #foxDetail::before{content:"";position:absolute;top:0;left:0;width:8%;height:15%;background:var(--foxArt) -12.1cqw top/149cqw 56.25cqw}
+ #foxDetail #foxDetailBack{left:86.3%!important;top:1.6%!important;width:13.7%!important;height:9.7%!important;background:linear-gradient(120deg,#784426,#4c2613);font:bold 1.15cqw Arial;grid-template-columns:42% 58%;box-shadow:inset 0 0 0 .15cqw #a66c3d,0 .2cqw .55cqw #2b1309}
+ .shopArrow{display:block;width:4cqw;height:3.95cqw;border-radius:.8cqw;background:var(--shop-art) -93.37cqw -3.2cqw/100cqw 56.25cqw}
+ #foxDetail button,#foxDetail .value{position:absolute;padding:0;box-sizing:border-box;border:0;border-radius:.55cqw;display:grid;place-items:center;background:transparent;font:bold 1.45cqw Arial;color:inherit;text-shadow:inherit}
+ #foxDetail button{cursor:pointer}
+ #foxDetail button:hover,#foxDetail button:focus-visible{outline:.18cqw solid #fff2a6;box-shadow:0 0 .9cqw #ffc954,inset 0 0 1.2cqw #ffcb5555}
+ #foxDetail .value{background:linear-gradient(#794526,#58301a);pointer-events:none}
+ #foxDetail .paper{color:#603513;background:linear-gradient(100deg,#f8dfaf,#f6e4bf);font-size:1.22cqw;text-shadow:none;justify-content:start;padding-left:.3cqw}
+ #foxDetail .stat{font:900 1.54cqw Arial;justify-content:end;padding-right:.36cqw}
+ #foxDetail .weapon{background:linear-gradient(115deg,#764223,#a8683a 54%,#784124);box-shadow:inset 0 0 .42cqw #512811;border:.14cqw solid #d59b63;grid-template-rows:58% 21% 18%;font:900 1.3cqw Arial}
+ #foxDetail .weapon i{background-position:center;background-repeat:no-repeat;background-size:contain;width:90%;height:98%;filter:drop-shadow(0 .2cqw .12cqw #321805aa)}
+ #foxDetail .weapon small{font-size:.97cqw;color:#ffda95}
+ #panel p b{color:#346423}#panel p small{color:#754221;font:13px Arial;letter-spacing:normal}
+ #panel:has(#miniUpgrades){width:min(385px,84vw);padding:14px;max-height:83dvh;overflow:auto}
+ #panel:has(#miniUpgrades) h2{font-size:20px;margin:0}
+ #panel:has(#miniUpgrades) p{margin:5px 0}
+ #miniUpgrades strong{color:#693817;font:bold 18px Arial;letter-spacing:normal}
+ #miniUpgrades .miniRow{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:4px 0}
+ #panel .miniRow button{margin:0;padding:5px 2px;font:bold 13px/1.45 Arial}
+ #panel .miniRow button span{color:#ffe19d}
+ #panel .miniRow button.done{background:#326835;filter:none}
+ #panel .miniRow i{display:block;height:46px;background:center/contain no-repeat}
+ .miniNote{font-size:13px;margin:6px auto}
+ @media(max-height:500px) and (orientation:landscape){
+ #panel:has(#miniUpgrades){width:min(760px,90vw);max-width:none;display:grid;grid-template-columns:42% 58%;align-items:center;box-sizing:border-box;padding:10px}
+ #panel:has(#miniUpgrades):not([open]){display:none}
+ #panel:has(#miniUpgrades)>:not(#miniUpgrades){grid-column:1;margin:3px auto}
+ #miniUpgrades{grid-column:2;grid-row:1/6;padding:0 8px}
+ #panel:has(#miniUpgrades)>button{padding:6px}
+ }
+ #panel .statsTable{width:100%;font-size:14px;line-height:1.9;border-collapse:collapse}
+ #panel .statsTable td{border-top:1px solid #ab753b66}
+ #foxDetail .emptyGear{background:linear-gradient(165deg,#ac7545,#82512d 52%,#694024);border:.21cqw solid #593015;box-shadow:inset 0 0 0 .13cqw #dfa562,inset 0 0 1.2cqw #47210d,0 .2cqw .45cqw #47210d77;border-radius:1cqw;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:.3cqw 1cqw}
+ #foxDetail .emptyGear i{width:25%;height:44%;display:grid;place-items:center;background:linear-gradient(#ffdf89,#aa6425 55%,#f8bd53);clip-path:polygon(50% 0,100% 24%,100% 76%,50% 100%,0 76%,0 24%)}
+ #foxDetail .emptyGear i::before{content:"";width:89%;height:89%;clip-path:inherit;background:linear-gradient(#432311,#724325)}
+ </style><div class="stageRoom"></div>`;
+  root.append(page);
+  // Tọa độ trên ảnh 1344 × 756, vùng chạm và chữ co giãn cùng ảnh.
+  function box(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    label: string,
+    action?: () => void,
+    cls = "",
+  ) {
+    const el = document.createElement(action ? "button" : "div");
+    el.className = (action ? "" : "value ") + cls;
+    el.style.cssText = `left:${(100 * x) / 1344}%;top:${(100 * y) / 756}%;width:${(100 * w) / 1344}%;height:${(100 * h) / 756}%`;
+    if (action) {
+      el.setAttribute("aria-label", label);
+      el.onclick = action;
+    } else el.textContent = label;
+    page.append(el);
+    return el;
+  }
+  function back() {
+    page.hidden = true;
+    roster.hidden = false;
+    roster
+      .querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+      ?.focus({ preventScroll: true });
+  }
+  const exit = box(0, 25, 104, 78, "Quay lại danh sách", back);
+  exit.id = "foxDetailBack";
+  exit.innerHTML = '<i class="shopArrow"></i><span>QUAY LẠI<br>BACK</span>';
+  const coins = box(876, 31, 68, 32, ""),
+    gems = box(1044, 31, 70, 32, "");
+  box(943, 25, 42, 45, "Nhận xu", () => reward(0));
+  box(1114, 25, 40, 45, "Nhận kim cương", () => reward(1));
+  const summary = () =>
+    open(
+      "Cáo · Cấp " + data.fox.level,
+      "100 HP · 4 ô/giây trên cạn · 2 ô/giây dưới nước.<br>Nhặt nhanh cả vũ khí và hộp máu. Bấm từng vũ khí để xem các phẩm chất.",
+    );
+  const stat = (k: Kind, g: Grade, rank = data.fox.weapons[k]) =>
+    totalDamage(k, g, rank).toLocaleString("vi-VN", {
+      maximumFractionDigits: 1,
+    });
+  const upgrade = () => {
+    const p = data.fox,
+      level = p.level,
+      cost = required(p);
+    const missing = Math.max(0, cost - p.shards);
+    const header = cost
+      ? "Cáo · Cấp " + level + " → " + (level + 1)
+      : "Cáo · Cấp tối đa " + cap;
+    const ratio = cost ? Math.min(100, (100 * p.shards) / cost) : 100;
+    open(
+      header,
+      "<b>" +
+        fmt(p.shards) +
+        " mảnh Cáo</b>" +
+        (cost ? " / " + fmt(cost) + " cần dùng" : "") +
+        '<span style="display:block;width:260px;max-width:100%;height:12px;border-radius:10px;background:#6d3921;overflow:hidden;margin:9px auto"><span style="display:block;height:100%;background:linear-gradient(#b4ee62,#4d9624);width:' +
+        ratio +
+        '%"></span></span>' +
+        (missing
+          ? "Còn thiếu " +
+            fmt(missing) +
+            " mảnh. Mở rương ở sảnh hoặc cửa hàng để nhận thêm."
+          : cost
+            ? "Sau nâng cấp còn " + fmt(p.shards - cost) + " mảnh."
+            : "Đã đạt cấp cao nhất.") +
+        "<br><small>Tổng chi phí từ cấp 1 đến cấp " +
+        level +
+        " · " +
+        fmt(spent(level)) +
+        " mảnh</small>",
+    );
+    if (cost) {
+      const panel = root.querySelector<HTMLDialogElement>("#panel")!;
+      const wrap = document.createElement("div");
+      wrap.id = "miniUpgrades";
+      const count = completed(p);
+      const remaining = foxSlots.reduce((sum, k) => sum + price(p, k), 0);
+      const note =
+        remaining > data.gold
+          ? "Thiếu " + fmt(remaining - data.gold) + " vàng để nâng đủ 3 món."
+          : remaining
+            ? "Còn cần " + fmt(remaining) + " vàng. Bấm từng món để nâng."
+            : missing
+              ? "Đã nâng đủ vũ khí. Cần thêm mảnh Cáo."
+              : "Đã đủ điều kiện nâng cấp Cáo.";
+      wrap.innerHTML =
+        "<strong>Vũ khí · " +
+        count +
+        '/3</strong><div style="font-weight:bold;color:#814007">Ví · ' +
+        fmt(data.gold) +
+        ' vàng</div><div class="miniRow"></div><div class="miniNote">' +
+        note +
+        "<br>Điểm kỹ năng · " +
+        points(level) +
+        (milestone(level + 1)
+          ? "　|　Cấp " + (level + 1) + " · " + milestone(level + 1)
+          : "") +
+        "</div>";
+      for (const [i, k] of foxSlots.entries()) {
+        const done = p.weapons[k] > level,
+          g = state.slots[i]?.grade ?? "gold";
+        const button = document.createElement("button");
+        button.dataset.weapon = k;
+        const amount = price(p, k);
+        button.disabled = done || data.gold < amount;
+        button.classList.toggle("done", done);
+        button.innerHTML =
+          '<i style="background-image:var(--' +
+          k +
+          "-" +
+          g +
+          ')"></i>' +
+          cfg.types[k].name +
+          " · C" +
+          p.weapons[k] +
+          "<br><span>" +
+          stat(k, g) +
+          (done ? " ST" : " → " + stat(k, g, level + 1)) +
+          "</span><br>" +
+          (done ? "✓ Đã nâng" : fmt(amount) + " vàng");
+        button.onclick = () => {
+          if (improve(data, k, level)) {
+            menu.refresh();
+            upgrade();
+          }
+        };
+        wrap.querySelector(".miniRow")!.append(button);
+      }
+      panel.insertBefore(wrap, panel.querySelector("button"));
+      menu.option(
+        "Dùng " + fmt(cost) + " mảnh để nâng cấp",
+        () => {
+          if (!promote(p, level)) return;
+          menu.refresh();
+          open(
+            "Cáo đã lên cấp " + p.level,
+            "Còn " +
+              fmt(p.shards) +
+              " mảnh Cáo." +
+              (milestone(p.level) ? "<br>" + milestone(p.level) : "") +
+              (p.level === cap ? " Đã đạt cấp tối đa." : ""),
+          );
+          if (p.level < cap) menu.option("Xem cấp tiếp theo", upgrade);
+        },
+        !!missing || count < 3,
+      );
+    }
+    menu.option("Xem bảng chi phí", () => {
+      open(
+        "Chi phí · Cấp 1 – 20",
+        '<table class="statsTable"><tr><th>Cấp</th><th>Mảnh</th><th>Tổng mảnh</th><th>Vàng / chặng</th></tr>' +
+          costs
+            .slice(2)
+            .map(
+              (n, i) =>
+                '<tr style="' +
+                (i + 2 === level + 1
+                  ? "background:#ffe49b;font-weight:bold"
+                  : "") +
+                '"><td>' +
+                (i + 2) +
+                "</td><td>" +
+                fmt(n) +
+                "</td><td>" +
+                fmt(spent(i + 2)) +
+                "</td><td>" +
+                fmt(goldCosts[i + 2]) +
+                "</td></tr>",
+            )
+            .join("") +
+          "</table><br>Tổng · " +
+          fmt(goldCosts.reduce<number>((a, b) => a + b, 0)) +
+          " vàng",
+      );
+      menu.option("Quay lại", upgrade);
+    });
+  };
+  const items = () =>
+    open(
+      "Vật phẩm",
+      `Hộp máu đang mang · ${state.medkits}/${cfg.medkitLimit}<br>Mỗi hộp hồi tối đa ${cfg.heal} HP. Có thể dùng khi đang di chuyển.<br>Đã mở ${gearLevels.filter((n) => data.fox.level >= n).length}/4 ô trang bị. Các ô vẫn để trống.<br>Điểm kỹ năng · ${points(data.fox.level)}`,
+    );
+  const weapons = () =>
+    open(
+      "Vũ khí của Cáo",
+      foxSlots
+        .map(
+          (k, i) =>
+            `${i + 1} · ${cfg.types[k].name} · ${state.slots[i] ? grades[state.slots[i]!.grade].name : "Chưa nhặt"}`,
+        )
+        .join("<br>") + "<br><br>Chạm thẻ vũ khí bên phải để so sánh chỉ số.",
+    );
+  const tree = mountUpgrade(
+    root,
+    page,
+    data,
+    menu,
+    open,
+    reward,
+    upgrade,
+    items,
+    weapons,
+    skins,
+  );
+  [summary, tree.show, items, weapons, skins].forEach((fn, i) =>
+    box(
+      22,
+      144 + i * 120,
+      144,
+      109,
+      ["Thông tin", "Nâng cấp", "Vật phẩm", "Vũ khí", "Trang phục"][i],
+      fn,
+    ),
+  );
+  const lv = box(322, 219, 32, 27, "");
+  lv.style.background = "#814121";
+  const meter = box(362, 217, 143, 25, "");
+  meter.style.fontSize = "1.06cqw";
+  const bonus = Math.round((hero.pickupSpeed - 1) * 100);
+  box(
+    360,
+    293,
+    145,
+    51,
+    "NỘI TẠI\nNhanh tay",
+    undefined,
+    "paper",
+  ).style.whiteSpace = "pre-line";
+  box(360, 369, 145, 51, "KỸ NĂNG\nLướt", undefined, "paper").style.whiteSpace =
+    "pre-line";
+  box(310, 287, 230, 65, "Nhanh tay", () =>
+    open(
+      "Nội tại · Nhanh tay",
+      `Tốc độ nhặt đồ +${bonus}%.<br>Nhặt vũ khí và hộp máu trong ${(cfg.channelSeconds / hero.pickupSpeed).toFixed(2)} giây. Có thể nhặt nhiều món cùng lúc.`,
+    ),
+  );
+  box(310, 362, 230, 65, "Lướt", () =>
+    open(
+      "Kỹ năng · Lướt",
+      `Lướt ${hero.dash.range} ô · Hồi ${hero.dash.cooldown} giây.<br>Nhấn R hoặc kéo và thả nút lướt. Không thể lướt dưới nước.`,
+    ),
+  );
+  // Năm vị trí dự phòng, chưa gắn vật phẩm hoặc hành động.
+  const slots = box(225, 445, 302, 195, "", undefined, "emptyGear");
+  slots.setAttribute("aria-label", "5 ô trang bị trống");
+  const primal = box(1000, 414, 242, 31, "");
+  primal.style.fontSize = "1.09cqw";
+  box(626, 578, 182, 32, "ĐANG SỬ DỤNG").style.fontSize = "1.12cqw";
+  box(490, 655, 68, 74, "Đổi màu vòng chân", skins);
+  box(578, 650, 273, 83, "Đã chọn · Quay về sảnh", () => {
+    back();
+    roster.querySelector<HTMLButtonElement>("#rosterBack")!.click();
+  });
+  const damageText = box(1007, 208, 277, 34, "", undefined, "stat");
+  const health = box(1184, 121, 100, 34, "100", undefined, "stat");
+  const speed = box(1184, 295, 100, 34, "4 ô/s", undefined, "stat");
+  health.style.color = "#b8f2ff";
+  damageText.style.color = "#ffb4a6";
+  speed.style.color = "#d1fc82";
+  box(912, 115, 382, 80, "Máu tối đa", summary);
+  box(912, 203, 382, 80, "Sát thương", weapons);
+  box(912, 291, 382, 80, "Tốc độ", summary);
+  box(905, 379, 388, 80, "Bản năng", () =>
+    open(
+      "Bản năng",
+      data.fox.level >= instinctLevel
+        ? "Đã mở ô nội tại phụ. Chưa có kỹ năng gắn vào ô này."
+        : "Mở ô nội tại phụ ở cấp 12.",
+    ),
+  );
+  function info(k: Kind) {
+    const rows = (Object.keys(grades) as Grade[])
+      .map(
+        (g) =>
+          `<tr><td>${grades[g].name}</td><td>${stat(k, g)}</td><td>${+reach(k, g).toFixed(1)} ô</td></tr>`,
+      )
+      .join("");
+    open(
+      cfg.types[k].name +
+        " · Cấp " +
+        data.fox.weapons[k] +
+        " · Hồi " +
+        cfg.types[k].cooldown +
+        " giây",
+      `<table class="statsTable"><tr><th>Phẩm chất</th><th>Sát thương</th><th>Tầm</th></tr>${rows}</table>` +
+        (k === "Shotgun"
+          ? "Tổng khi trúng đủ 7 viên ở cự ly gần."
+          : k === "Bomb"
+            ? "Sát thương tối đa tại tâm vụ nổ."
+            : "Mũi tên dừng khi trúng mục tiêu đầu tiên."),
+    );
+  }
+  const cards = foxSlots.map((k, i) =>
+    box(
+      916 + 139 * i,
+      504,
+      112,
+      115,
+      cfg.types[k].name,
+      () => info(k),
+      "weapon",
+    ),
+  );
+  const tag = box(1190, 635, 119, 31, "");
+  tag.style.fontSize = "1.12cqw";
+  box(1070, 634, 240, 100, "Nâng cấp Cáo", tree.show);
+  function update() {
+    tree.update();
+    const p = data.fox,
+      cost = required(p);
+    lv.textContent = String(p.level);
+    const unlocks = [...gearLevels, instinctLevel];
+    const text = unlocks.map(
+      (n, i) =>
+        (i === 4 ? "Bản năng" : "Ô " + (i + 1)) +
+        (p.level >= n ? " đã mở" : " mở ở cấp " + n),
+    );
+    slots.setAttribute("aria-label", text.join(", "));
+    slots.innerHTML = unlocks
+      .map(
+        (n, i) =>
+          '<i title="' +
+          text[i] +
+          '" style="opacity:' +
+          (p.level >= n ? 1 : 0.5) +
+          '"></i>',
+      )
+      .join("");
+    primal.textContent =
+      p.level >= instinctLevel ? "ĐÃ MỞ · Ô TRỐNG" : "KHÓA · CẤP 12";
+    tag.textContent = cost
+      ? completed(p) < 3
+        ? "Vũ khí " + completed(p) + "/3"
+        : "Cấp " + p.level + " → " + (p.level + 1)
+      : "TỐI ĐA";
+    meter.textContent = cost ? fmt(p.shards) + " / " + fmt(cost) : "TỐI ĐA";
+    meter.style.background =
+      "linear-gradient(90deg,#528925 " +
+      (cost ? Math.min(100, (100 * p.shards) / cost) : 100) +
+      "%,#633515 0)";
+    tag.style.background = cost && completed(p) === 3 ? "#43731b" : "#794526";
+    [coins, gems].forEach((el, i) => {
+      el.textContent = (i ? data.gems : data.gold).toLocaleString("en-US");
+      el.style.fontSize =
+        el.textContent.length > 8
+          ? ".79cqw"
+          : el.textContent.length > 5
+            ? "1.06cqw"
+            : "1.43cqw";
+    });
+    const values = foxSlots.map((k, i) => {
+      const g = state.slots[i]?.grade ?? "gold";
+      const dmg = stat(k, g);
+      cards[i].innerHTML =
+        `<i style="background-image:var(--${k}-${g})"></i>${cfg.types[k].name.toUpperCase()}<small>C${p.weapons[k]} · ${dmg} ST</small>`;
+      return dmg;
+    });
+    damageText.textContent = "SÁT THƯƠNG　 " + values.join(" / ");
+    damageText.style.fontSize = "1.04cqw";
+    damageText.style.justifyContent = "center";
+  }
+  return {
+    back: () => (tree.visible() ? tree.back() : back()),
+    update,
+    visible: () => !page.hidden || tree.visible(),
+    show() {
+      update();
+      roster.hidden = true;
+      page.hidden = false;
+      exit.focus({ preventScroll: true });
+    },
+  };
+}

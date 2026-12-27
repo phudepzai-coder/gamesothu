@@ -1,3 +1,4 @@
+import { steer, resetMotion } from "./Momentum";
 import { randomGrade, reach } from "./Quality";
 import { hidden, revealDuration } from "./Visibility";
 import { foxSlots, state as s, type Boss, type Bot } from "./GameState";
@@ -72,13 +73,13 @@ function shoot(
 export function villagers(dt: number) {
   s.reveal = Math.max(0, s.reveal - dt);
   if (s.hp <= 0) {
+    resetMotion(s);
     s.hp = 100;
     s.reveal = 0;
     s.pos = point(starts[0]);
     s.grace = 4;
     s.path = [];
     s.dash = null;
-    s.locked = true;
     resetChannel();
   }
   s.grace = Math.max(0, s.grace - dt);
@@ -91,6 +92,7 @@ export function villagers(dt: number) {
       }
       continue;
     }
+    if (b.airborne && b.airborne > 0) { b.airborne -= dt; continue; }
     b.reveal = Math.max(0, b.reveal - dt);
     const d = dist(b, s.pos);
     // Mất dấu là bỏ đuổi ngay. Khi thấy lại, bot cần thời gian phản ứng.
@@ -149,12 +151,8 @@ function walkPath(b: Bot, dt: number, speed: number) {
   const next = b.path[0];
   if (!next) return;
   const d = dist(next, b);
-  const k = Math.min(1, (speed * dt * (inWater(b) ? 0.5 : 1)) / (d || 0.001));
-  const p = { x: b.x + (next.x - b.x) * k, z: b.z + (next.z - b.z) * k };
   if (d > 0.001) b.angle = Math.atan2(next.x - b.x, next.z - b.z);
-  if (clear(b, p)) Object.assign(b, p);
-  else b.path.length = 0;
-  if (k === 1) b.path.shift();
+  if (steer(b, b, next, speed, dt)) b.path.shift();
 }
 // Boss khóa hướng trước khi đánh. Người chơi có thể né trong lúc báo chiêu.
 function updateBoss(b: Boss, dt: number) {
@@ -171,6 +169,7 @@ function updateBoss(b: Boss, dt: number) {
     }
     return;
   }
+  if (b.airborne && b.airborne > 0) { b.airborne -= dt; b.windup = 0; return; }
   b.reveal = Math.max(0, b.reveal - dt);
   if (s.testing || s.grace > 0) {
     b.windup = 0;

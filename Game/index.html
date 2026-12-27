@@ -86,7 +86,8 @@
     }
     section #map {
       pointer-events: auto;
-      cursor: crosshair;
+      cursor: default;
+      touch-action: none;
     }
     #gear,
     #combat {
@@ -183,13 +184,11 @@
     }
   aside,output,footer,section,#combat,#gear{z-index:2}</style>
   <aside>
-    <strong>Đảo Bình Minh</strong><small id="lock"></small
-    ><small id="dash">R · LƯỚT</small><small id="weather"></small>
+    <strong>Đảo Bình Minh</strong><small id="dash">R · LƯỚT</small><small id="weather"></small>
   </aside>
   <output></output>
   <footer>
-    <b>Chuột phải</b> Di chuyển <b>S</b> Dừng <b>Y</b> Khóa camera
-    <b>Space</b> Về tâm <b>Cuộn</b> Thu phóng
+    <b>Chuột phải</b> Di chuyển <b>S</b> Dừng
   </footer>
   <section><canvas id="map" width="360" height="180"></canvas></section>
   <script id="offline-entry">

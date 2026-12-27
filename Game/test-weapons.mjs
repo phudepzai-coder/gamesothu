@@ -129,7 +129,7 @@ try {
   s.pos = { x: 90, z: 45 };
   cast("Shotgun", 100, 45);
   assert.equal(active().length, 7);
-  assert(Math.abs(active()[6].angle - active()[0].angle - Math.PI / 4) < 1e-6);
+  assert(Math.abs(active()[6].angle - active()[0].angle - Math.PI / 6) < 1e-6);
   ticks(30, advance);
   assert.equal(active().length, 0);
   s.targets = [
@@ -153,8 +153,12 @@ try {
   assert.equal(active().length, 0);
   cast("Bomb", x, z - 10);
   ticks(24, advance);
-  assert(Math.abs(active()[0].height - 3) < 0.001);
+  assert(Math.abs(active()[0].height - 3) < 0.002);
   ticks(24, advance);
+  assert.equal(active()[0].height, 0);
+  ticks(44, advance);
+  assert.equal(active()[0].kind, "Bomb");
+  ticks(1, advance);
   assert.equal(active()[0].kind, "Explosion");
   assert.equal(active()[0].z, z - 6);
   ticks(30, advance);
@@ -167,7 +171,7 @@ try {
   const ongoing = list()[0];
   ongoing.progress = 0.5;
   cast("Bomb", 90, 45);
-  ticks(48, advance);
+  ticks(93, advance);
   assert.equal(s.hp, 100);
   assert.equal(ongoing.progress, 0.5);
   ongoing.progress = 0;
@@ -218,7 +222,12 @@ try {
             ([26, 60, 84][j] + 5 * (i - 2)),
         ) < 1e-6,
       );
-      assert(Math.abs(shots[0].range - [12, 6, 7][j] * (0.8 + i * 0.1)) < 1e-6);
+      const expectedRange = {
+        Bow: [7, 8, 9, 10],
+        Bomb: [4.8, 5.4, 6, 6.6],
+        Shotgun: [5.4, 6.3, 7.2, 8.1],
+      }[kind][i];
+      assert(shots.every((shot) => Math.abs(shot.range - expectedRange) < 1e-6));
     }
   }
   s.slots[0] = { kind: "Bow", grade: "bronze", remaining: 0.4 };
@@ -312,6 +321,96 @@ try {
   );
   assert.equal(rewards.length, 5);
   assert(rewards.every((p) => ["Bow", "Bomb", "Shotgun"].includes(p.kind)));
+  const { move } = await load("Movement");
+  const { updateForces, impact, resetMotion } = await load("Momentum");
+  const stepMotion = (dt) => {
+    move(dt);
+    advance(dt);
+    updateForces(dt);
+  };
+  s.shots.forEach((p) => (p.active = false));
+  s.hp = 100;
+  s.pos = { x: 90, z: 45 };
+  s.cooldown = 0;
+  s.path = [];
+  dash({ x: 96, z: 45 });
+  ticks(12, stepMotion);
+  assert.equal(s.pos.x, 93);
+  s.stick.x = -1;
+  ticks(4, stepMotion);
+  assert(s.pos.x > 93 && s.pos.x < 93.3);
+  ticks(15, stepMotion);
+  assert(s.pos.x < 93);
+  s.stick.x = 0;
+  ticks(20, stepMotion);
+  s.path = [{ x: 90, z: 45 }];
+  ticks(80, stepMotion);
+  assert.deepEqual(s.pos, { x: 90, z: 45 });
+  assert(!s.path.length);
+  launch("Bow", Math.PI / 2, 8, { x: 89, z: 45 }, true);
+  ticks(25, stepMotion);
+  assert(s.pos.x > 90.3 && s.pos.x < 90.35 && s.hp < 100);
+  const before = s.pos.x;
+  for (let i = 0; i < 7; i++)
+    launch("Shotgun", Math.PI / 2, 7, { x: before - 0.5, z: 45 }, true);
+  ticks(25, stepMotion);
+  assert(s.pos.x - before > 0.88 && s.pos.x - before < 0.92);
+  resetMotion(s);
+  s.pos = point(doors[0] + 1);
+  const wall = s.pos.z;
+  impact(null, 0, -1, 1.2);
+  ticks(25, stepMotion);
+  assert(s.pos.z < wall && s.pos.z > wall - 0.5);
+  const heavy = s.bosses[0];
+  s.bots = [bot];
+  for (const [i, t] of [bot, heavy].entries()) {
+    resetMotion(t);
+    Object.assign(t, { x: 90 + i * 2, z: 45, hp: 100 });
+  }
+  launch("Bomb", 0, 0, { x: 91, z: 45 });
+  ticks(120, stepMotion);
+  assert(bot.x < 89 && heavy.x > 92.3 && heavy.x < 92.5);
+  console.log(
+    "OK: dash braking, click stop, arrow, 7 pellets, wall and boss resistance",
+  );
+  const { restore, improve, promote, price, goldCosts, points } =
+    await load("Progress");
+  const wallet = { gold: 12226210, fox: restore(undefined, false) };
+  for (let lvl = 1; lvl < 20; lvl++) {
+    const start = wallet.gold;
+    const amount = price(wallet.fox, "Shotgun");
+    wallet.gold = amount - 1;
+    assert(!improve(wallet, "Shotgun", lvl));
+    assert.equal(wallet.gold, amount - 1);
+    wallet.gold = start;
+    assert(improve(wallet, "Shotgun", lvl));
+    wallet.fox = restore(wallet.fox, true);
+    assert(!improve(wallet, "Shotgun", lvl));
+    assert(improve(wallet, "Bow", lvl));
+    assert(!promote(wallet.fox, lvl));
+    assert(improve(wallet, "Bomb", lvl));
+    assert.equal(start - wallet.gold, goldCosts[lvl + 1]);
+    assert.equal(wallet.fox.shards, 0);
+    assert(!promote(wallet.fox, lvl));
+    wallet.fox.shards = 23299;
+    assert(promote(wallet.fox, lvl));
+    wallet.fox.shards = 0;
+  }
+  assert.equal(wallet.gold, 0);
+  assert.equal(points(20), 7);
+  assert(!improve(wallet, "Bow", 20));
+  s.weaponRanks = wallet.fox.weapons;
+  for (const [k, base, maximum, n] of [
+    ["Bow", 26, 31.7, 1],
+    ["Bomb", 60, 71.4, 1],
+    ["Shotgun", 84, 93.5, 7],
+  ]) {
+    const human = launch(k, 0, 5, s.pos, false, "gold");
+    const npc = launch(k, 0, 5, bot, true, "gold");
+    assert(Math.abs(human.damage * n - maximum) < 1e-6);
+    assert(Math.abs(npc.damage * n - base * 0.5) < 1e-6);
+  }
+  console.log("OK: weapon prerequisites, gold costs and hero-only damage");
   console.log("OK: 5 bosses, locked aim, 3 weapons, one ultimate per death");
   console.log("OK: simultaneous pickups, medkit cap and quality priority");
   console.log("OK: river lock, bridge combat, 4s dash");

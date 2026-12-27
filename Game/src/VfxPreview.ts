@@ -3,15 +3,12 @@ import { grades, type Grade } from "./Quality";
 import { tuning } from "./RibbonBatch";
 import { use } from "./Weapon";
 import { cursor } from "./Input";
-import { focus } from "./Camera";
 import { nowFx, triggers, resetFx } from "./CombatFx";
-import cfg from "../weapons.json";
+import { weaponName } from "./HeroKit";
 // Chỉ được import bởi Vite dev khi có ?vfx.
 document.getElementById("play")!.click();
 s.testing = true;
 s.pos = { x: 88, z: 45 };
-Object.assign(focus, { x: 91, z: 45 });
-s.locked = false;
 for (const b of [...s.bots, ...s.bosses]) {
   b.hp = 0;
   b.dropped = true;
@@ -31,7 +28,7 @@ ui.innerHTML =
   '<b>VFX · <span id="rate">FPS</span></b><select id="weapon">' +
   foxSlots
     .map(
-      (k, i) => '<option value="' + i + '">' + cfg.types[k].name + "</option>",
+      (k, i) => '<option value="' + i + '">' + weaponName(k) + "</option>",
     )
     .join("") +
   '</select><select id="grade">' +

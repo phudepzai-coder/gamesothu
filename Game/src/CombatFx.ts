@@ -1,3 +1,4 @@
+import { buffalo, playerRange, spear } from "./HeroKit";
 import * as T from "three";
 import { state as s, type Shot, type Kind } from "./GameState";
 import { effects } from "./FxEvents";
@@ -16,6 +17,7 @@ import {
 } from "./RibbonBatch";
 import cfg from "../weapons.json";
 const V = T.Vector3;
+export const grips = new WeakMap<object, T.Object3D>();
 let clock = 0,
   renderTime = 0,
   serial = 0;
@@ -28,6 +30,7 @@ const trails = Array.from({ length: cfg.poolSize * 2 }, () => ({
   shot: null as Shot | null,
   kind: "Bow" as Kind,
   g: "gold" as Grade,
+  pelletSize: 1,
   seed: 0,
   n: 0,
   life: 0,
@@ -97,8 +100,17 @@ function sample(t: Trail, p: Shot) {
   const i = t.n++ % 20;
   t.history[i].set(p.x, t.kind === "Bomb" ? 0.25 + p.height : 0.65, p.z);
   // Nối đầu nòng với đường đạn vật lý, kết thúc chính xác tại điểm va chạm.
-  if (t.kind !== "Bomb" && p.active && p.travel < 2.4) {
-    t.history[i].lerp(t.muzzle, (1 - p.travel / 2.4) ** 2);
+  if (t.kind !== "Bomb" && p.active && p.range > 0) {
+    const remaining = 1 - p.travel / p.range;
+    t.history[i].x += (t.muzzle.x - p.ox) * remaining;
+    t.history[i].z += (t.muzzle.z - p.oz) * remaining;
+    t.history[i].y += (t.muzzle.y - 0.65) * remaining;
+  }
+  if (!p.rolling && t.kind === "Bomb" && p.active && p.kind === "Bomb") {
+    const lift = Math.max(0, 1 - p.age / 0.15);
+    t.history[i].x += (t.muzzle.x - p.ox) * lift;
+    t.history[i].z += (t.muzzle.z - p.oz) * lift;
+    t.history[i].y += (t.muzzle.y - 0.25) * lift;
   }
   t.times[i] = clock;
   return t.history[i];
@@ -110,6 +122,7 @@ effects.launch = (p, owner, g, primary) => {
       t = v;
       break;
     }
+  t.pelletSize = p.enemy ? 1 : buffalo ? 1.65 : 0.74;
   t.shot = p;
   t.kind = p.kind as Kind;
   t.g = g;
@@ -127,7 +140,17 @@ effects.launch = (p, owner, g, primary) => {
     0.73,
     p.oz + barrel * Math.cos(aim),
   );
-  if (t.kind === "Bomb") movingBombs.set(p, t.center);
+  const grip = grips.get(p.enemy ? owner : s);
+  if (grip && t.kind !== "Bomb") {
+    grip.getWorldPosition(t.muzzle);
+    const length = (p.enemy ? grip.scale.x : 1.22) * (t.kind === "Shotgun" ? 0.78 : 0.36);
+    t.muzzle.x += length * Math.sin(aim);
+    t.muzzle.z += length * Math.cos(aim);
+  }
+  if (t.kind === "Bomb") {
+    grip?.getWorldPosition(t.muzzle);
+    movingBombs.set(p, t.center);
+  }
   const start = sample(t, p);
   if (!primary) return;
   const key = p.enemy ? owner : s;
@@ -146,13 +169,16 @@ effects.launch = (p, owner, g, primary) => {
       g,
       gun ? "cone" : "flash",
       0.06,
-      gun ? 0.74 : 0.5,
+      (gun ? 0.74 : 0.5) * projectileStyle[g].flash,
       p.dx,
       0,
       p.dz,
     );
     sparks(start, g, gun ? 5 : 3, p.angle, 1.6, 5, 0.14);
-    if (gun) piece(start, g, "smoke", 0.3, 0.37, p.dx, 0.88, p.dz);
+    if (g === "bronze" || (gun && g === "silver")) {
+      piece(start, g, "smoke", 0.3, 0.37, p.dx, 0.88, p.dz);
+    }
+    if (g === "ultimate") piece(start, g, "shock", 0.22, gun ? 0.72 : 0.42);
   }
 };
 effects.tick = (dt) => {
@@ -162,7 +188,7 @@ effects.tick = (dt) => {
     if (!p) continue;
     // Khi va chạm ngay sát người bắn, cắt vệt tại mặt tường thay vì vẽ ngược.
     if (!p.active && t.kind !== "Bomb" && p.travel < 2.4) {
-      for (let j = 0; j < t.n; j++) {
+      for (let j = 0; j < Math.min(t.n, 20); j++) {
         const v = t.history[j];
         if ((v.x - p.x) * p.dx + (v.z - p.z) * p.dz > 0) v.set(p.x, 0.65, p.z);
       }
@@ -175,6 +201,12 @@ effects.tick = (dt) => {
       if (t.kind === "Bomb") {
         const radius = cfg.types.Bomb.radius;
         piece(pt, g, "blast", 0.46, radius);
+        if (g === "bronze") {
+          for(let j=0;j<9;j++) {
+            const a = j*Math.PI*2/9;
+            piece(pt,g,"smoke",0.61,0.78,Math.sin(a)*3,1.7,Math.cos(a)*3);
+          }
+        }
         sparks(
           pt,
           g,
@@ -185,7 +217,10 @@ effects.tick = (dt) => {
           0.38,
         );
       } else if (p.travel < p.range - 1e-5) {
-        piece(pt, g, "flash", 0.08, 0.42);
+        piece(pt, g, "flash", 0.08, 0.42 * projectileStyle[g].flash);
+        if (g === "gold" || g === "ultimate") {
+          piece(pt, g, "shock", 0.22, t.kind === "Bow" ? 0.72 : 0.31);
+        }
         sparks(
           pt,
           g,
@@ -199,7 +234,7 @@ effects.tick = (dt) => {
     } else if (clock >= t.next) {
       t.next = clock + (t.kind === "Shotgun" ? 0.085 : 0.044);
       if (t.kind === "Bomb") {
-        const spin = -p.age * 9;
+        const spin = -Math.min(p.age, p.travelTime) * 9;
         a.copy(pt);
         a.x += 0.24 * Math.cos(spin + 1.19);
         a.y += 0.24 * Math.sin(spin + 1.19);
@@ -218,7 +253,23 @@ const a = new V(),
   head = new V(),
   tail = new V(),
   direction = new V(),
-  p1 = new V();
+  p1 = new V(),
+  curlStart = new V(),
+  curlEnd = new V();
+const projectileStyle = {
+  bronze: { length: 0.55, wave: 0, flash: 0.75 },
+  silver: { length: 0.85, wave: 0.13, flash: 0.92 },
+  gold: { length: 1, wave: 0.19, flash: 1.12 },
+  ultimate: { length: 1.18, wave: 0.23, flash: 1.25 },
+};
+const outlines = {
+  bronze: new T.Color(0x572912),
+  silver: new T.Color(0x164778),
+  gold: new T.Color(0x923c09),
+  ultimate: new T.Color(0x592593),
+};
+const amber = new T.Color(0xffb65b);
+const dust = new T.Color(0xb5997c);
 const opacity = [1, 0.85, 0.55, 0.2, 0];
 function alpha(u: number) {
   const j = Math.min(3, Math.floor(u * 4));
@@ -233,8 +284,8 @@ function ribbon(t: Trail) {
     bomb = t.kind === "Bomb",
     gun = t.kind === "Shotgun";
   const fade = t.done < 0 ? 1 : Math.max(0, 1 - (renderTime - t.done) / t.life);
-  const cap = (gun ? 2.9 : bomb ? 3 : 4.65) * tuning.length;
-  const w = gun ? 0.037 : bomb ? 0.095 : 0.09;
+  const cap = (gun ? 2.9 : bomb ? 3 : 4.65) * tuning.length * (bomb ? 1 : projectileStyle[g].length);
+  const w = gun ? 0.052 * t.pelletSize : bomb ? 0.095 : 0.067;
   head.copy(t.history[last]);
   if (t.n > 1 && t.shot) {
     const prev = (last + 19) % 20;
@@ -255,9 +306,10 @@ function ribbon(t: Trail) {
   a.copy(head);
   tail.copy(head);
   if (t.shot) {
-    shine(a, w * (gun ? 2.2 : 3.4), g, 0.81);
+    if (bomb || g !== "bronze") shine(a, w * (gun ? 2.4 : 2.7), g, 0.81);
+    
     if (bomb) {
-      const spin = -9 * Math.max(0, t.shot.age - (clock - renderTime)) + 1.19;
+      const spin = -9 * Math.min(t.shot.travelTime, Math.max(0, t.shot.age - (clock - renderTime))) + 1.19;
       p1.copy(a).addScaledVector(
         direction.set(
           Math.cos(spin),
@@ -285,6 +337,29 @@ function ribbon(t: Trail) {
     halo(a, b, aw * 3.6, bw * 3.6, c.outer, f * power * 0.78, h * power * 0.78);
     strip(a, b, aw, bw, c.main, f * 0.95, h * 0.95);
     strip(a, b, aw * 0.34, bw * 0.34, c.core, f, h);
+    if (!bomb && g !== "bronze" && tuning.glow > 0) {
+      const phase = renderTime * 14 + t.seed * 0.63;
+      const amplitude = projectileStyle[g].wave * (gun ? 0.58 : 1);
+      const sideX = (a.z - b.z) / d;
+      const sideZ = (b.x - a.x) / d;
+      const strands = g === "ultimate" ? 2 : 1;
+      for (let strand = 0; strand < strands; strand++) {
+        const angle = phase + strand * Math.PI;
+        const startAngle = angle - u * Math.PI * 4;
+        const endAngle = angle - v * Math.PI * 4;
+        curlStart.copy(a);
+        curlEnd.copy(b);
+        curlStart.x += sideX * amplitude * Math.cos(startAngle);
+        curlStart.z += sideZ * amplitude * Math.cos(startAngle);
+        curlStart.y += amplitude * Math.sin(startAngle);
+        curlEnd.x += sideX * amplitude * Math.cos(endAngle);
+        curlEnd.z += sideZ * amplitude * Math.cos(endAngle);
+        curlEnd.y += amplitude * Math.sin(endAngle);
+        const tint = strand ? amber : c.main;
+        halo(curlStart, curlEnd, aw * 2, bw * 2, tint, f * power, h * power);
+        strip(curlStart, curlEnd, aw * 0.43, bw * 0.43, tint, f, h);
+      }
+    }
     len += d;
     u = v;
     a.copy(b);
@@ -293,15 +368,39 @@ function ribbon(t: Trail) {
   }
   if (g === "ultimate" && len > 0.2) {
     if (bomb) tail.lerp(head, 0.58);
+    else tail.lerp(head, 0.75);
     bolt(head, tail, t.seed, renderTime, fade);
   }
-  if (t.shot && !bomb && !gun) {
-    direction.set(t.shot.dx, 0, t.shot.dz);
-    p1.copy(head).addScaledVector(direction, -0.85);
-    strip(p1, head, 0.026, 0.026, c.core, 1);
-    p1.copy(head).addScaledVector(direction, -0.18);
-    strip(p1, head, 0.105, 0, c.core, 1);
+  if (!t.shot || bomb) return;
+  direction.set(t.shot.dx, 0, t.shot.dz);
+  const rim = outlines[g];
+  if (gun) {
+    p1.copy(head).addScaledVector(direction, -0.24);
+    strip(p1, head, 0.075*t.pelletSize, 0.09*t.pelletSize, rim, 1);
+    strip(p1, head, 0.048*t.pelletSize, 0.062*t.pelletSize, c.main, 1);
+    spot(head, 0.099*t.pelletSize, rim, 1);
+    spot(head, 0.068*t.pelletSize, c.core, 1);
+    if (g === "ultimate") {
+      b.copy(head).addScaledVector(direction, 0.18);
+      strip(head, b, 0.09, 0, c.core, 1);
+    }
+    return;
   }
+  // Viền đậm giúp phân biệt đầu tên và lông đuôi trên nền cỏ sáng.
+  p1.copy(head).addScaledVector(direction, -1.34);
+  b.copy(head).addScaledVector(direction, -0.91);
+  strip(p1, head, 0.055, 0.055, rim, 1);
+  strip(p1, head, 0.026, 0.026, c.core, 1);
+  for (let feather = 0; feather < 3; feather++) {
+    p1.copy(head).addScaledVector(direction, -1.34 + feather * 0.105);
+    b.copy(p1).addScaledVector(direction, 0.2);
+    strip(p1, b, 0.135, 0.035, rim, 1);
+    strip(p1, b, 0.103, 0.018, c.main, 1);
+  }
+  p1.copy(head).addScaledVector(direction, -0.39);
+  strip(p1, head, 0.18, 0, rim, 1);
+  strip(p1, head, 0.123, 0, c.main, 1);
+  strip(p1, head, 0.04, 0, c.core, 1);
 }
 const smoke = new T.Color(0x746d70);
 function particles() {
@@ -316,14 +415,17 @@ function particles() {
     switch (q.type) {
       case "blast": {
         const radius = (r - 0.05) * Math.sqrt(Math.min(1, age / 0.3));
-        spot(a, r, c.main, f * 0.73, true);
+        spot(a, r, c.main, f * 0.24, true);
         spot(a, r, c.outer, -f * c.glow * tuning.glow, true);
         if (age < 0.3) wave(a, radius, c.core, 1 - age / 0.3);
         if (age < 0.06) shine(a, r * 0.73, q.g, 1 - age / 0.06);
         break;
       }
+      case "shock":
+        wave(a, r * (0.2 + 0.8 * u), c.main, f * 0.7);
+        break;
       case "smoke":
-        spot(a, r * (0.35 + u), smoke, 0.35 * f);
+        spot(a, r * (0.35 + u), q.g === "bronze" ? dust : smoke, 0.35 * f);
         break;
       case "cone":
         b.copy(q.pos).addScaledVector(q.speed, r * (1.4 - u * 0.45));
@@ -343,11 +445,38 @@ function particles() {
     }
   }
 }
+// Hai vệt cong quét theo góc quay, mép ngoài trùng với bán kính đánh.
+function spinEffect() {
+  const grade = s.slots[0]?.grade ?? "gold";
+  const color = colors[grade];
+  const progress = 1 - s.spin/spear.duration;
+  const radius = playerRange("Bow",grade);
+  const fade = Math.min(1,(1-progress)*6);
+  for (let band=0; band<2; band++) {
+    const angle = s.angle + progress*2*Math.PI + band*Math.PI;
+    const thickness = band ? 0.68 : 1;
+    for (let j=0;j<=40;j++) {
+      const u = j/40;
+      const phase = angle - u*3.9;
+      const r = radius*(1-u*0.16-band*0.09+0.025*Math.sin(phase*6));
+      b.set(s.pos.x+Math.sin(phase)*r,0.45+0.23*Math.sin(phase*3),s.pos.z+Math.cos(phase)*r);
+      if(j) {
+        const alpha = fade*(1-u);
+        halo(a,b,0.34,0.29,color.outer,alpha*0.7,alpha*0.6);
+        strip(a,b,0.14*(1-u)*thickness,0.12*(1-u)*thickness,color.main,alpha);
+        if (j%7 === 1) shine(b,0.18,grade,alpha);
+        strip(a,b,0.046*(1-u),0.04*(1-u),color.core,alpha);
+      }
+      a.copy(b);
+    }
+  }
+}
 export function startFx(remainder: number) {
   renderTime = Math.max(0, clock - 1 / 60 + remainder);
   begin();
   for (const t of trails)
     if (t.shot || (t.done >= 0 && renderTime - t.done < t.life)) ribbon(t);
+  if (s.spin > 0) spinEffect();
   particles();
 }
 export function resetFx() {

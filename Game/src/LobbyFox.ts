@@ -1,7 +1,39 @@
+import bull from "./buffalo.png?inline";
+import { buffalo } from "./HeroKit";
 import clip from "./fox-idle.mp4?inline";
 
 // Tách nền trung tính của clip ngay khi giải mã, giữ nguyên chuyển động gốc.
 export function mountFox(cabin: HTMLElement) {
+  if (buffalo) {
+    const portrait = document.createElement("canvas");
+    portrait.width = 864;
+    portrait.height = 1152;
+    portrait.style.cssText = "position:absolute;pointer-events:none;left:37%;top:6%;transform:translateX(-50%);height:86%";
+    const image = new Image();
+    image.onload = () => {
+      const ctx = portrait.getContext("2d")!;
+      ctx.drawImage(image, 0, 0, 864, 1152);
+      const frame = ctx.getImageData(0, 0, 864, 1152);
+      const pixels = frame.data;
+      // Lọc phông màu kem, giữ màu vàng và nâu trên sừng và bệ.
+      for(let i=0;i<pixels.length;i+=4) {
+        const y = Math.floor(i / (4*864));
+        const threshold = y > 900 ? 145 : 183;
+        if (y < 106) pixels[i+3]=0;
+        if (pixels[i] > 181 && pixels[i+1] > 164 && pixels[i]-pixels[i+2] < 54)
+          pixels[i+3] = Math.max(0, Math.min(255, (threshold+18-pixels[i+2])*14));
+        if(y>1077) pixels[i+3]=0;
+      }
+      ctx.putImageData(frame,0,0);
+    };
+    image.src = bull;
+    cabin.prepend(portrait);
+    const avatar = new Image();
+    avatar.src = bull;
+    avatar.style.cssText = "position:absolute;top:5.3%;left:3.25%;width:5.55%;height:10%;border-radius:14%;object-fit:cover;object-position:50% 23%;pointer-events:none";
+    cabin.querySelector("#west")!.append(avatar);
+    return () => {};
+  }
   const video = document.createElement("video");
   video.muted = true;
   video.loop = true;
@@ -15,6 +47,14 @@ export function mountFox(cabin: HTMLElement) {
   layer.style.cssText =
     "position:absolute;left:37.5%;transform:translateX(-50%);top:19%;width:calc(var(--base) * .24);pointer-events:none;filter:drop-shadow(1px 3px 2px #461f1022)";
   cabin.prepend(shadow, layer);
+  layer.className = "foxDance";
+  shadow.className = "foxShadow";
+  // Dùng chung bộ giải mã và khung hình cho sảnh và trang thông tin.
+  new MutationObserver(sync).observe(cabin.parentElement!, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["hidden", "data-motion"],
+  });
   const w = (layer.width = 360),
     h = (layer.height = 640);
   const ctx = layer.getContext("2d", { willReadFrequently: true })!;
@@ -79,7 +119,10 @@ export function mountFox(cabin: HTMLElement) {
   }
   video.addEventListener("loadeddata", draw);
   function sync() {
-    if (document.hidden || cabin.closest("[hidden],[data-motion=off]"))
+    const info = document.getElementById("foxDetail");
+    const host = info && !info.hidden ? info : cabin;
+    if (layer.parentElement !== host) host.prepend(shadow, layer);
+    if (document.hidden || host.closest("[hidden],[data-motion=off]"))
       video.pause();
     else
       video.play().catch(() => {

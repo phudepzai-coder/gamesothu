@@ -1,4 +1,5 @@
 import { grades, type Grade } from "./Quality";
+import { buffalo, weaponName } from "./HeroKit";
 import { foxSlots } from "./GameState";
 import { hero } from "../characters.json";
 import { state as s, type Item } from "./GameState";
@@ -21,7 +22,7 @@ export function blocked(kind: Item, grade: Grade) {
   if (!foxSlots.includes(kind)) return "Cáo không dùng được vũ khí này";
   const old = s.slots[foxSlots.indexOf(kind)];
   return old && grades[old.grade ?? "gold"].step >= grades[grade].step
-    ? "Đã có " + cfg.types[kind].name
+    ? "Đã có " + weaponName(kind)
     : "";
 }
 export function resetChannel() {
@@ -47,7 +48,7 @@ export function channel(dt: number) {
       )
         continue;
     }
-    p.progress += dt * hero.pickupSpeed;
+    p.progress += dt * (buffalo ? 1 : hero.pickupSpeed);
     active.push(i);
   }
   // Nếu nhiều món hoàn tất cùng lúc, xét phẩm chất cao trước để tránh mất món thấp.

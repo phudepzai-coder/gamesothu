@@ -1,6 +1,8 @@
+import { restore, dailyShards } from "./Progress";
 import { isAppleBrowser, enterFullscreen, mustRotate } from "./Screen";
 import { mountStore } from "./Store";
 import wallet from "./wallet.png?inline";
+import { buffalo } from "./HeroKit";
 import { mountFox } from "./LobbyFox";
 import { mountModes } from "./Modes";
 import artwork from "./cabin.png?inline";
@@ -119,6 +121,7 @@ const get = (key: string) => root.querySelector<HTMLButtonElement>("#" + key)!;
 const panel = root.querySelector<HTMLDialogElement>("#panel")!;
 const key = "island-lobby-v1";
 const data = {
+  fox: restore(undefined, false),
   gold: 1250,
   gems: 120,
   claims: {} as Record<string, string>,
@@ -128,7 +131,9 @@ const data = {
   animate: true,
 };
 try {
-  Object.assign(data, JSON.parse(localStorage.getItem(key) || "{}"));
+  const saved = JSON.parse(localStorage.getItem(key) || "null");
+  Object.assign(data, saved);
+  data.fox = restore(saved?.fox, !!saved);
 } catch {}
 const colors = [0x6cffe2, 0xffcf37, 0xf582ff];
 const store = mountStore(
@@ -141,8 +146,12 @@ const store = mountStore(
   shop,
   reward,
 );
-const roster = mountRoster(root, data, syncFox, open, reward);
+const roster = mountRoster(root, data, syncFox, open, reward, shop, {
+  refresh,
+  option,
+});
 function refresh() {
+  if (!buffalo) state.weaponRanks=data.fox.weapons;
   roster.update();
   store.update();
   get("gold").textContent = data.gold.toLocaleString("en-US");
@@ -283,11 +292,16 @@ function reward(i: number) {
     );
     return;
   }
-  const prize = ["100 xu", "5 kim cương", "250 xu"][i];
+  const prize =
+    ["100 xu", "5 kim cương", "250 xu"][i] +
+    " + " +
+    dailyShards[i] +
+    " mảnh Cáo";
   open(name, "Phần thưởng hôm nay · " + prize);
   option("Nhận " + prize, () => {
     if (i === 1) data.gems += 5;
     else data.gold += i === 0 ? 100 : 250;
+    data.fox.shards += dailyShards[i];
     data.claims[i] = day;
     refresh();
     open("Đã mở rương", "Bạn nhận được " + prize + ".");

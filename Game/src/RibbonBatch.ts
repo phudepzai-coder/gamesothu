@@ -18,9 +18,9 @@ function palette(
 }
 export const colors = {
   bronze: palette(0xcd7f32, 0xffd0a0, 0.2),
-  silver: palette(0xc0c0c0, 0xffffff, 0.4),
-  gold: palette(0xffd700, 0xfff4b0, 0.65),
-  ultimate: palette(0xa855f7, 0xf3e8ff, 0.9, 0x7c3aed),
+  silver: palette(0x38cdff, 0xf0ffff, 0.48, 0x138cff),
+  gold: palette(0xffa116, 0xfff6ac, 0.56, 0xff640a),
+  ultimate: palette(0xb652ff, 0x80ffff, 0.68, 0x7c3aed),
 };
 export const tuning = { length: 1, glow: 1, particles: 1, speed: 1 };
 // Một bộ đệm động cho mọi vệt sáng, tia lửa, khói và sóng xung kích.

@@ -22,6 +22,13 @@
       "color": "#ffb129"
     }
   },
+  "player": {
+    "fox": { "bowRange": 9, "shotRange": 7.2, "bowStep": 1, "shotStep": 0.9, "arc": 30, "fuse": 0.75 },
+    "buffalo": { "shotRange": 5, "arc": 72, "rollRange": 10, "ultimateRollRange": 8, "rollDuration": 3.5, "fuse": 0.25,
+      "spear": { "range": 2.3, "damage": 33, "cooldown": 1.4, "duration": 0.42, "push": 0.55 },
+      "charge": { "windup": 0.25, "range": 5, "duration": 0.32, "cooldown": 6, "damage": 32, "lift": 0.55 }
+    }
+  },
   "types": {
     "Bomb": {
       "name": "Bom",
@@ -42,6 +49,7 @@
       "range": 7,
       "cooldown": 1.5,
       "speed": 19,
+      "push": 0.13,
       "radius": 0.065,
       "pellets": 7,
       "arc": 45,
@@ -54,6 +62,7 @@
       "range": 12,
       "cooldown": 1,
       "speed": 22,
+      "push": 0.34,
       "radius": 0.06,
       "rarity": "rare"
     }
@@ -73,6 +82,7 @@
     }
   },
   "damageStep": 5,
+  "upgradeDamage": { "Bow": 0.3, "Bomb": 0.6, "Shotgun": 0.5 },
   "rangeStep": 0.1,
   "boss": {
     "homes": [

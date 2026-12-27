@@ -1,3 +1,5 @@
+import { storeShards, type Progress } from "./Progress";
+import { weaponName } from "./HeroKit";
 import { foxSlots } from "./GameState";
 import art from "./store.png?inline";
 import { state } from "./GameState";
@@ -8,7 +10,7 @@ const chests = [
   { name: "Rương hiếm", price: 50, coins: [300, 400, 500] },
   { name: "Rương huyền thoại", price: 100, coins: [700, 900, 1200] },
 ];
-type Wallet = { gold: number; gems: number };
+type Wallet = { fox: Progress; gold: number; gems: number };
 export function mountStore(
   root: HTMLElement,
   data: Wallet,
@@ -23,7 +25,14 @@ export function mountStore(
   const page = document.createElement("div");
   page.id = "store";
   page.hidden = true;
-  page.style.backgroundImage = "url(" + art + ")";
+  const shopUrl = URL.createObjectURL(
+    new Blob(
+      [Uint8Array.from(atob(art.split(",")[1]), (c) => c.charCodeAt(0))],
+      { type: "image/png" },
+    ),
+  );
+  root.style.setProperty("--shop-art", "url(" + shopUrl + ")");
+  page.style.backgroundImage = "var(--shop-art)";
   page.innerHTML = `
  <style>
  #store{position:relative;width:min(100vw,177.777778dvh);aspect-ratio:16/9;background-size:100% 100%;container-type:inline-size}
@@ -75,7 +84,7 @@ export function mountStore(
         (w, i) =>
           "QWE"[i] +
           " · " +
-          (cfg.types[foxSlots[i]].name + (w ? "" : " · Chưa nhặt")),
+          (weaponName(foxSlots[i]) + (w ? "" : " · Chưa nhặt")),
       )
       .join("<br>");
     open(
@@ -115,7 +124,9 @@ export function mountStore(
           c.price +
           " kim cương<br>Nhận ngẫu nhiên " +
           c.coins.join(" / ") +
-          " xu.<br>Số dư sau khi mở · " +
+          " xu và " +
+          storeShards[i] +
+          " mảnh Cáo.<br>Số dư sau khi mở · " +
           (data.gems - c.price) +
           " kim cương",
       );
@@ -124,12 +135,15 @@ export function mountStore(
         const prize = c.coins[Math.floor(Math.random() * c.coins.length)];
         data.gems -= c.price;
         data.gold += prize;
+        data.fox.shards += storeShards[i];
         refresh();
         open(
           "Đã mở " + c.name.toLowerCase(),
           "Bạn nhận được " +
             prize +
-            " xu.<br>Còn lại " +
+            " xu và " +
+            storeShards[i] +
+            " mảnh Cáo.<br>Còn lại " +
             data.gems +
             " kim cương.",
         );
