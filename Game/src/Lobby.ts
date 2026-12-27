@@ -23,9 +23,9 @@ const url = URL.createObjectURL(
 root.style.setProperty("--art", "url(" + url + ")");
 root.innerHTML = `
 <style>
-#lobby{position:fixed;z-index:100;left:0;top:0;width:var(--vw,100vw);height:var(--vh,100dvh);overflow:hidden;display:grid;grid-template:100% / 100%;place-items:center;background:radial-gradient(ellipse at center,#64361b,#34190a);isolation:isolate;font-family:"Segoe UI",Arial,sans-serif;--base:min(var(--vw,100vw),calc(var(--vh,100dvh) * 1.777778))}
+#lobby{position:fixed;z-index:100;inset:0;width:100%;height:100%;overflow:hidden;container-type:size;display:grid;grid-template:100% / 100%;place-items:center;background:radial-gradient(ellipse at center,#64361b,#34190a);isolation:isolate;font-family:"Segoe UI",Arial,sans-serif;--base:min(100cqw,177.777778cqh)}
 #lobby[hidden],#back[hidden]{display:none}
-#lobby :is(#store,#roster,#foxDetail,#upgradeTree){width:min(100%,calc(var(--vh,100dvh) * 1.777778));height:min(100%,calc(var(--vw,100vw) * .5625));aspect-ratio:16/9;transform:none}
+#lobby :is(#store,#roster,#foxDetail,#upgradeTree){width:min(100cqw,177.777778cqh);height:min(100cqh,56.25cqw);aspect-ratio:16/9;transform:none}
 #cabin{width:100%;height:100%;position:relative;container-type:inline-size;isolation:isolate;--edge:calc(var(--base) / 4);--left:max(0px,calc(env(safe-area-inset-left) - var(--base)*.02));--right:max(0px,calc(env(safe-area-inset-right) - var(--base)*.02))}
 #room{position:absolute;inset:0 var(--right) 0 var(--left);pointer-events:none;z-index:-1}
 #room::before,#room::after,#room div{content:"";position:absolute;top:0;height:100%;width:var(--edge);background:var(--art) left center/400% 100% no-repeat}
@@ -195,12 +195,14 @@ function option(text: string, fn: () => void, disabled = false) {
 function play() {
   if (mustRotate()) return;
   enterFullscreen();
+  window.scrollTo(0, 0);
   started = true;
   inLobby = false;
   root.hidden = true;
   syncFox();
   back.hidden = false;
   back.blur();
+  window.dispatchEvent(new Event("resize"));
 }
 function pause() {
   inLobby = true;

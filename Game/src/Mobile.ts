@@ -15,13 +15,14 @@ const mobile = document.createElement("div");
 mobile.id = "mobile";
 mobile.innerHTML = `
 <style>
-html.touch,html.touch body{position:fixed;left:0;top:0;width:var(--vw,100vw);height:var(--vh,100dvh);margin:0;padding:0;overflow:hidden;overscroll-behavior:none;touch-action:none}
+html.touch{width:100%;height:100%;margin:0;padding:0;overflow:hidden;overscroll-behavior:none;touch-action:none}
+html.touch body{position:fixed;inset:0;width:100%;height:100%;margin:0;padding:0;overflow:hidden;overscroll-behavior:none;touch-action:none}
 .touch,.touch body,.touch body *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-user-drag:none;-webkit-tap-highlight-color:transparent}
 .touch input,.touch textarea{-webkit-user-select:text!important;user-select:text!important}
 .touch #mobile button *{pointer-events:none}
-.touch body>canvas{position:fixed!important;left:0!important;top:0!important;width:var(--vw,100vw)!important;height:var(--vh,100dvh)!important}
+.touch body>canvas{position:absolute!important;top:0!important;left:0!important;right:auto!important;bottom:auto!important;width:100%!important;height:100%!important}
 #mobile{display:none}
-.touch #mobile{display:block;position:fixed;left:0;top:0;width:var(--vw,100vw);height:var(--vh,100dvh);z-index:4;pointer-events:none;container-type:size;--u:clamp(42px,min(17.5cqh,8.35cqw),92px);font:700 11px 'Segoe UI',Arial,system-ui,sans-serif;user-select:none}
+.touch #mobile{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;container-type:size;--u:clamp(42px,min(17.5cqh,8.35cqw),92px);font:700 11px 'Segoe UI',Arial,system-ui,sans-serif;user-select:none}
 .touch body>canvas,.touch #mobile,.touch #map{touch-action:none;-webkit-touch-callout:none}
 .touch #mobile button,.touch #stick{touch-action:none;pointer-events:auto;position:absolute;border-radius:50%;box-shadow:0 3px 8px #220e0488,inset 0 0 0 2.5px #ffe5a833;box-sizing:border-box;border:2px solid #e6ab61;background:radial-gradient(#7c4624de,#48240fe6);color:#fff7e2;text-shadow:0 1px 3px #281004;font:700 11px 'Segoe UI',Arial,system-ui,sans-serif;padding:0}
 .touch #mobile button{width:var(--u);height:var(--u);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
@@ -53,9 +54,9 @@ html.touch,html.touch body{position:fixed;left:0;top:0;width:var(--vw,100vw);hei
 #notice{position:absolute;top:31%;left:50%;transform:translateX(-50%);padding:6px 13px;background:linear-gradient(#774120ee,#48230ff2);border:1.5px solid #dfa057;box-shadow:0 3px 10px #200c0488;border-radius:16px;text-align:center;color:#ffdf8c;text-shadow:0 1px 2px #261004}
 #notice:empty{display:none}
 .touch aside,.touch #gear,.touch #combat,.touch output,.touch footer{display:none}
-.touch section{left:max(5vw,env(safe-area-inset-left));top:max(9px,env(safe-area-inset-top));bottom:auto;right:auto;padding:3px;border-radius:50%;overflow:hidden;border:2.5px solid #e2a45a;background:#592d14;box-shadow:0 0 0 2.5px #3d1c0a,0 3px 10px #1f0c0488}
+.touch section{position:absolute;left:max(5vw,env(safe-area-inset-left));top:max(9px,env(safe-area-inset-top));bottom:auto;right:auto;padding:3px;border-radius:50%;overflow:hidden;border:2.5px solid #e2a45a;background:#592d14;box-shadow:0 0 0 2.5px #3d1c0a,0 3px 10px #1f0c0488}
 .touch #map{width:clamp(74px,min(29dvh,13vw),145px);aspect-ratio:1;object-fit:cover;border-radius:50%;border:0}
-.touch #back{top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));left:auto;bottom:auto;transform:none;z-index:6;margin:0;padding:9px 13px;font-size:17px}
+.touch #back{position:absolute;top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));left:auto;bottom:auto;transform:none;z-index:6;margin:0;padding:9px 13px;font-size:17px}
 #aimDot{position:absolute;width:14px;height:14px;border:2px solid #ffdc75;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 4px #2a1004}
 @media(orientation:landscape){.touch #mobile #life{left:calc(max(5vw,env(safe-area-inset-left)) + clamp(74px,min(29dvh,13vw),145px) + 16px)}}
 @media(orientation:portrait){.touch #mobile{--u:clamp(42px,12vw,62px)}#stick{left:3vw}#pad{right:3vw;bottom:4dvh}#life{left:50%;transform:translateX(-50%)}}

@@ -34,30 +34,21 @@ renderer.shadowMap.type = T.PCFSoftShadowMap;
 document.body.append(renderer.domElement);
 let lastW = 0,
   lastH = 0,
-  lastDpr = 0,
-  lastVw = 0,
-  lastVh = 0;
+  lastDpr = 0;
 function syncViewport() {
   const isTouch = document.documentElement.classList.contains("touch");
   if (isTouch && (window.scrollX || window.scrollY)) window.scrollTo(0, 0);
-  const vv = window.visualViewport;
-  const vw = Math.max(
-    1,
-    Math.round(isTouch && vv ? vv.width : innerWidth),
-  );
-  const vh = Math.max(
-    1,
-    Math.round(isTouch && vv ? vv.height : innerHeight),
-  );
-  if (vw !== lastVw || vh !== lastVh) {
-    lastVw = vw;
-    lastVh = vh;
-    document.documentElement.style.setProperty("--vw", vw + "px");
-    document.documentElement.style.setProperty("--vh", vh + "px");
-  }
   const rect = renderer.domElement.getBoundingClientRect();
-  const width = Math.max(1, Math.round(rect.width || vw));
-  const height = Math.max(1, Math.round(rect.height || vh));
+  const width = Math.max(
+    1,
+    Math.round(rect.width || document.documentElement.clientWidth || innerWidth),
+  );
+  const height = Math.max(
+    1,
+    Math.round(
+      rect.height || document.documentElement.clientHeight || innerHeight,
+    ),
+  );
   const dpr = Math.min(1.5, devicePixelRatio || 1);
   if (width === lastW && height === lastH && dpr === lastDpr) return;
   lastW = width;
@@ -67,13 +58,18 @@ function syncViewport() {
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(dpr);
   renderer.setSize(width, height, false);
+  renderer.setViewport(0, 0, width, height);
+}
+function delayedSync() {
+  syncViewport();
+  setTimeout(syncViewport, 200);
 }
 syncViewport();
 new ResizeObserver(syncViewport).observe(renderer.domElement);
 window.addEventListener("resize", syncViewport);
-window.addEventListener("orientationchange", syncViewport);
-document.addEventListener("fullscreenchange", syncViewport);
-document.addEventListener("webkitfullscreenchange", syncViewport);
+window.addEventListener("orientationchange", delayedSync);
+document.addEventListener("fullscreenchange", delayedSync);
+document.addEventListener("webkitfullscreenchange", delayedSync);
 window.visualViewport?.addEventListener("resize", syncViewport);
 window.visualViewport?.addEventListener("scroll", syncViewport);
 bind(renderer.domElement);
