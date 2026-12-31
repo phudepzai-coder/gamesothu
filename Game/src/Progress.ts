@@ -13,6 +13,16 @@ export const foxDamage = [
   16016, 20020, 25025, 31281, 39101, 48877, 61096, 76370,
 ] as const;
 export const foxSpeed = 97;
+// Bảng chỉ số Trâu (Buck) theo cấp (chỉ mục 1..20).
+export const buckHealth = [
+  0, 1500, 1875, 2344, 2930, 3662, 4578, 5722, 7153, 8941, 11176, 13970, 17462,
+  21828, 27285, 34106, 42633, 53291, 66613, 83267, 104083,
+] as const;
+export const buckDamage = [
+  0, 1450, 1813, 2266, 2832, 3540, 4425, 5531, 6914, 8643, 10803, 13504, 16880,
+  21100, 26375, 32969, 41211, 51514, 64393, 80491, 100614,
+] as const;
+export const buckSpeed = 62;
 export const cap = costs.length - 1;
 export const dailyShards = [20, 10, 30];
 export const storeShards = [25, 60, 150];

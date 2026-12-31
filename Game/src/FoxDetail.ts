@@ -6,6 +6,9 @@ import {
   foxHealth,
   foxDamage,
   foxSpeed,
+  buckHealth,
+  buckDamage,
+  buckSpeed,
   spent,
   completed,
   price,
@@ -226,9 +229,10 @@ export function mountFoxDetail(
     }
     if (viewing === "buffalo") {
       open(
-        "Trâu · Cấp 1",
-        `100 HP · ${characters.buffalo.speed} ô/giây bình thường (${characters.buffalo.frenzySpeed} ô/giây khi Hưng phấn).<br>Đánh trúng địch để kích hoạt Hưng phấn: chạy nhanh hơn và giảm hồi chiêu vũ khí.`,
+        "Trâu (Buck) · Cấp 1",
+        `Máu · <b>${fmt(buckHealth[1])}</b>　|　Sát thương · <b>${fmt(buckDamage[1])}</b>　|　Tốc độ · <b>${buckSpeed}</b><br>Đánh trúng địch để kích hoạt Hưng phấn: chạy nhanh hơn và giảm hồi chiêu vũ khí.<br><small>Trong trận đấu hiện tại: 100 HP · ${characters.buffalo.speed} ô/giây (${characters.buffalo.frenzySpeed} ô/giây khi Hưng phấn).</small>`,
       );
+      menu.option("Xem bảng chỉ số Buck · Cấp 1 – 20", showBuckTable);
       return;
     }
     open(
@@ -245,6 +249,34 @@ export function mountFoxDetail(
     heroDamage(target, k, g, rank).toLocaleString("vi-VN", {
       maximumFractionDigits: 1,
     });
+  const showBuckTable = () => {
+    open(
+      "Chỉ số Trâu (Buck) · Cấp 1 – 20",
+      '<div style="max-height:46dvh;overflow:auto"><table class="statsTable"><tr><th>Cấp</th><th>Máu</th><th>ST</th><th>Tốc</th><th>Mảnh</th></tr>' +
+        costs
+          .slice(1)
+          .map(
+            (n, i) =>
+              '<tr style="' +
+              (i === 0 ? "background:#dcf5c6;font-weight:bold" : "") +
+              '"><td>' +
+              (i + 1) +
+              (i + 1 >= 17 ? "*" : "") +
+              "</td><td>" +
+              fmt(buckHealth[i + 1]) +
+              "</td><td>" +
+              fmt(buckDamage[i + 1]) +
+              "</td><td>" +
+              buckSpeed +
+              "</td><td>" +
+              fmt(n) +
+              "</td></tr>",
+          )
+          .join("") +
+        "</table></div><small>* Cấp 17–20 là chỉ số ước tính.</small>",
+    );
+    menu.option("Quay lại", upgrade);
+  };
   const upgrade = () => {
     if (viewing !== "fox") {
       open(
@@ -253,6 +285,8 @@ export function mountFoxDetail(
           heroLabel(viewing) +
           " sẽ sớm ra mắt.<br>Hiện tại bạn có thể nâng cấp Cáo từ cấp 1 đến cấp 20.",
       );
+      if (viewing === "buffalo")
+        menu.option("Xem bảng chỉ số Buck · Cấp 1 – 20", showBuckTable);
       return;
     }
     const p = data.fox,
@@ -629,13 +663,13 @@ export function mountFoxDetail(
       id === "gorilla"
         ? String(characters.gorilla.hp)
         : id === "buffalo"
-          ? "100"
+          ? fmt(buckHealth[1])
           : fmt(foxHealth[level]);
     speed.textContent =
       id === "gorilla"
         ? characters.gorilla.speed + " ô/s"
         : id === "buffalo"
-          ? characters.buffalo.speed + " ô/s"
+          ? String(buckSpeed)
           : String(foxSpeed);
     stageBadge.textContent = isCurrent ? "ĐANG SỬ DỤNG" : "CHƯA CHỌN";
     stageBadge.style.background = isCurrent
@@ -714,9 +748,11 @@ export function mountFoxDetail(
     damageText.textContent =
       id === "fox"
         ? fmt(foxDamage[level])
-        : "SÁT THƯƠNG　 " + values.join(" / ");
-    damageText.style.fontSize = id === "fox" ? "1.54cqw" : "1.04cqw";
-    damageText.style.justifyContent = id === "fox" ? "end" : "center";
+        : id === "buffalo"
+          ? fmt(buckDamage[1])
+          : "SÁT THƯƠNG　 " + values.join(" / ");
+    damageText.style.fontSize = id === "gorilla" ? "1.04cqw" : "1.54cqw";
+    damageText.style.justifyContent = id === "gorilla" ? "center" : "end";
   }
   return {
     back: () => (tree.visible() ? tree.back() : back()),
