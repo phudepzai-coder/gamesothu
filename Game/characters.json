@@ -5,6 +5,19 @@
     "frenzyDuration": 4,
     "frenzyCooldownRate": 1.35
   },
+  "gorilla": {
+    "speed": 3.4,
+    "armor": 0.2,
+    "slam": {
+      "range": 3,
+      "duration": 0.3,
+      "cooldown": 5.5,
+      "radius": 2.5,
+      "damage": 30,
+      "lift": 0.5,
+      "push": 1.1
+    }
+  },
   "hero": {
     "speed": 4,
     "name": "Cáo",

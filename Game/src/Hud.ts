@@ -1,6 +1,17 @@
 import { bombPosition } from "./CombatFx";
 import { grades } from "./Quality";
-import { bombDistance, buffalo, kit, playerArt as art, playerRange as reach, weaponName, cooldown } from "./HeroKit";
+import {
+  bombDistance,
+  bombRadius,
+  buffalo,
+  gorilla,
+  kit,
+  playerArt as art,
+  playerRange as reach,
+  slam,
+  weaponName,
+  cooldown,
+} from "./HeroKit";
 import { enabled as mobile, heldAction } from "./Mobile";
 import { dashEnd } from "./Skill";
 import { inWater, dist } from "./Pathfinding";
@@ -125,7 +136,7 @@ function preview() {
   if (!length) return;
   if (buffalo && i === 0) {
     endpoint.visible = true;
-    endpoint.position.set(s.pos.x,0.16,s.pos.z);
+    endpoint.position.set(s.pos.x, 0.16, s.pos.z);
     endpoint.scale.setScalar(length);
     return;
   }
@@ -136,7 +147,9 @@ function preview() {
   guide.scale.z = length;
   guide.position.set(s.pos.x + x / 2, 0.16, s.pos.z + z / 2);
   endpoint.visible = i !== 2;
-  endpoint.scale.setScalar(i === 1 ? defs.Bomb.radius : 0.32);
+  endpoint.scale.setScalar(
+    i === 1 ? bombRadius(false) : i === 3 && gorilla ? slam.radius : 0.32,
+  );
   endpoint.position.set(s.pos.x + x, 0.16, s.pos.z + z);
 }
 const dummy = mesh(new T.CylinderGeometry(0.31, 0.31, 1.3, 10), 0xe53944);
@@ -277,7 +290,7 @@ export function hud(now: number) {
       shadow.visible = false;
       m.position.set(p.x, 0.66 + p.age * 1.5, p.z);
       m.material.rotation = 0;
-      drawBlast(m, p.grade, p.age);
+      drawBlast(m, p.grade, p.age, p.radius);
       if ("~r".includes(tile(cell(p.x, p.z)))) {
         m.material.opacity *= 0.42;
         m.scale.multiplyScalar(0.72);
@@ -292,6 +305,6 @@ export function hud(now: number) {
     else m.position.set(p.x, 0.25 + p.height, p.z);
     m.material.rotation = -Math.min(p.age, p.travelTime) * 9;
     shadow.position.set(p.ox + p.range * p.dx, 0.12, p.oz + p.range * p.dz);
-    shadow.scale.setScalar(defs.Bomb.radius * Math.min(1, p.age / (p.travelTime || 1e-9)));
+    shadow.scale.setScalar(p.radius * Math.min(1, p.age / (p.travelTime || 1e-9)));
   });
 }

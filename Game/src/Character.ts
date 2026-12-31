@@ -1,5 +1,6 @@
-import { buffalo, spear } from "./HeroKit";
+import { buffalo, gorilla, slam, spear } from "./HeroKit";
 import bull from "./buffalo.png?inline";
+import ape from "./gorilla.png?inline";
 import { motion } from "./Momentum";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -12,17 +13,19 @@ import { hero as config } from "../characters.json";
 const card = document.querySelector("aside")!;
 card.style.paddingLeft = "86px";
 const icon = document.createElement("img");
-icon.src = buffalo ? bull : portrait;
+icon.src = gorilla ? ape : buffalo ? bull : portrait;
 icon.style.cssText =
   "position:absolute;left:12px;top:50%;transform:translateY(-50%);width:60px;height:60px;object-fit:cover;object-position:50% 10%;border-radius:14px;border:2px solid #f4c26f;box-shadow:0 2px 6px #250f05aa;background:#592e15";
 card.append(icon);
 const passive = document.createElement("small");
-passive.textContent = buffalo
-  ? "Trâu · Nội tại: Hưng phấn"
-  : config.name +
-    " · Nhặt đồ +" +
-    Math.round((config.pickupSpeed - 1) * 100) +
-    "%";
+passive.textContent = gorilla
+  ? "Khỉ đột · Nội tại: Da dày (-20% ST)"
+  : buffalo
+    ? "Trâu · Nội tại: Hưng phấn"
+    : config.name +
+      " · Nhặt đồ +" +
+      Math.round((config.pickupSpeed - 1) * 100) +
+      "%";
 passive.style.color = "#ffdb84";
 card.append(passive);
 
@@ -33,10 +36,10 @@ function joint(parent: T.Group, x: number, y: number, z: number) {
   g.position.set(x, y, z);
   return g;
 }
-const coat = buffalo ? 0x494559 : 0xec7626,
-  cream = buffalo ? 0xb59879 : 0xffe5ba,
+const coat = gorilla ? 0x3f4148 : buffalo ? 0x494559 : 0xec7626,
+  cream = gorilla ? 0x9f9fa5 : buffalo ? 0xb59879 : 0xffe5ba,
   black = 0x271911,
-  brown = buffalo ? 0x282231 : 0x753c20,
+  brown = gorilla ? 0x282930 : buffalo ? 0x282231 : 0x753c20,
   teal = 0x158570;
 const parts = new Map<T.Group, T.BufferGeometry[]>();
 function shape(
@@ -69,14 +72,27 @@ const body = joint(hero, 0, 0.46, 0),
   tail = joint(body, 0, 0.09, -0.2);
 shape(body, coat, 0, 0.24, 0, 0.336, 0.453, 0.3);
 shape(body, cream, 0, 0.21, 0.142, 0.257, 0.35, 0.19);
-if (!buffalo) shape(body, teal, 0, 0.49, 0.045, 0.39, 0.122, 0.372);
-if (!buffalo) shape(body, 0x24a48a, 0, 0.36, 0.339, 0.246, 0.154, 0.055, Math.PI, 0, true);
+if (!buffalo && !gorilla) shape(body, teal, 0, 0.49, 0.045, 0.39, 0.122, 0.372);
+if (!buffalo && !gorilla) shape(body, 0x24a48a, 0, 0.36, 0.339, 0.246, 0.154, 0.055, Math.PI, 0, true);
 shape(head, coat, 0, 0, 0, 0.57, 0.484, 0.477);
 shape(head, cream, 0, -0.174, 0.19, 0.5, 0.228, 0.333);
+if (gorilla) {
+  // Chỏm lông đỉnh đầu và phần ngực vạm vỡ của Khỉ đột.
+  shape(head, coat, 0, 0.45, -0.02, 0.27, 0.22, 0.27, 0, 0, true);
+  shape(head, coat, -0.14, 0.38, -0.03, 0.18, 0.14, 0.2, 0.45, 0, true);
+  shape(head, coat, 0.14, 0.38, -0.03, 0.18, 0.14, 0.2, -0.45, 0, true);
+  shape(body, cream, -0.13, 0.36, 0.22, 0.17, 0.13, 0.11);
+  shape(body, cream, 0.13, 0.36, 0.22, 0.17, 0.13, 0.11);
+}
 const arms: T.Group[] = [],
   legs: T.Group[] = [];
 for (const a of [-1, 1]) {
-  if (buffalo) {
+  if (gorilla) {
+    shape(head, coat, a * 0.54, 0.01, -0.02, 0.15, 0.16, 0.09);
+    shape(head, 0xc79284, a * 0.56, 0.01, 0.04, 0.085, 0.095, 0.05);
+    shape(head, black, a * 0.075, -0.13, 0.525, 0.038, 0.028, 0.02);
+    shape(body, coat, a * 0.32, 0.43, 0, 0.26, 0.24, 0.25);
+  } else if (buffalo) {
     shape(head, coat, a*0.53, 0, 0, 0.23, 0.115, 0.13, a*0.27);
     shape(head, 0xe59579, a*0.56, 0, 0.07, 0.14, 0.064, 0.08, a*0.27);
     shape(head, black, a*0.102, -0.15, 0.523, 0.047, 0.033, 0.02);
@@ -114,13 +130,21 @@ for (const a of [-1, 1]) {
   shape(leg, 0xb47642, 0, -0.218, 0, 0.149, 0.048, 0.14);
   const arm = joint(body, a * 0.282, 0.39, 0);
   arms.push(arm);
-  shape(arm, coat, a * 0.082, -0.145, 0, 0.105, 0.224, 0.106, a * 0.42);
-  shape(arm, brown, a * 0.138, -0.325, 0.038, 0.115, 0.127, 0.125);
-  shape(arm, 0xb17242, a * 0.138, -0.266, 0.028, 0.128, 0.046, 0.128);
+  if (gorilla) {
+    shape(arm, coat, a * 0.12, -0.17, 0, 0.15, 0.28, 0.15, a * 0.32);
+    shape(arm, cream, a * 0.18, -0.37, 0.045, 0.145, 0.145, 0.145);
+  } else {
+    shape(arm, coat, a * 0.082, -0.145, 0, 0.105, 0.224, 0.106, a * 0.42);
+    shape(arm, brown, a * 0.138, -0.325, 0.038, 0.115, 0.127, 0.125);
+    shape(arm, 0xb17242, a * 0.138, -0.266, 0.028, 0.128, 0.046, 0.128);
+  }
 }
 export const weaponArm = () => Math.sin(s.angle) > 0 ? 0 : 1;
 export const paw = () => arms[weaponArm()];
-if (buffalo) {
+if (gorilla) {
+  body.scale.set(1.16, 1.08, 1.12);
+  tail.scale.set(0.14, 0.14, 0.2);
+} else if (buffalo) {
   const nose = new T.Mesh(new T.TorusGeometry(0.097,0.022,8,24),new T.MeshStandardMaterial({color:0xffc032}));
   nose.position.set(0,-0.237,0.546);
   head.add(nose);
@@ -171,7 +195,7 @@ export function animateFox(dt: number, time: number) {
     dz = s.pos.z - previous.z,
     d = Math.hypot(dx, dz);
   const windup = s.dash && s.dash.elapsed < 0;
-  const dash = !!s.dash && !windup;
+  const dash = (!!s.dash && !windup) || !!s.lunge;
   body.rotation.y = s.spin > 0 ? 2*Math.PI*(1-s.spin/spear.duration) : 0;
   const walk = !dash && d < 0.5 && (s.path.length > 0 || d > 0);
   run += ((walk ? 1 : 0) - run) * (1 - Math.exp(-dt * 17));
@@ -180,7 +204,16 @@ export function animateFox(dt: number, time: number) {
   if (walk) phase += (d * Math.PI) / 0.68;
   const stride = Math.sin(phase) * run;
   const lift = Math.abs(stride) * 0.066;
-  body.position.y = (windup ? 0.31 : 0.46) + lift + lean * 0.095 + 0.009 * Math.sin(time * 3);
+  const leap =
+    gorilla && s.dash && s.dash.elapsed >= 0
+      ? 1.75 * Math.sin(Math.PI * Math.min(1, s.dash.elapsed / slam.duration))
+      : 0;
+  body.position.y =
+    (windup ? 0.31 : 0.46) +
+    lift +
+    lean * 0.095 +
+    leap +
+    0.009 * Math.sin(time * 3);
   const m = motion(s),
     sn = Math.sin(s.angle),
     cs = Math.cos(s.angle);
@@ -206,7 +239,12 @@ export function animateFox(dt: number, time: number) {
     legs[i].position.y =
       -0.08 + Math.max(0, side * Math.cos(phase)) * 0.12 * run - lift * 0.6;
     arms[i].rotation.x =
-      (i === weaponArm() && s.held ? -1.14 - swing * 0.15 : -swing * 0.68) + lean * 0.68;
+      gorilla && s.dash
+        ? -2.2
+        : gorilla && s.lunge && i === weaponArm()
+          ? -1.55
+          : (i === weaponArm() && s.held ? -1.14 - swing * 0.15 : -swing * 0.68) +
+            lean * 0.68;
   }
   if (buffalo) {
     const active = s.frenzy > 0;

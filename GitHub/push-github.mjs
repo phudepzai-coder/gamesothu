@@ -69,6 +69,7 @@ function publish() {
     "Game/tsconfig.json",
     "Game/test-bush.mjs",
     "Game/test-buffalo.mjs",
+    "Game/test-gorilla.mjs",
     "Game/test-weapons.mjs",
     "Images/.gitignore",
     "Images/Lobby.jpg",

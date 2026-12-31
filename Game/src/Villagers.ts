@@ -81,6 +81,7 @@ export function villagers(dt: number) {
     s.grace = 4;
     s.path = [];
     s.dash = null;
+    s.lunge = null;
     resetChannel();
   }
   s.grace = Math.max(0, s.grace - dt);

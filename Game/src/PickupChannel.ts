@@ -1,5 +1,5 @@
 import { grades, type Grade } from "./Quality";
-import { buffalo, weaponName } from "./HeroKit";
+import { heavy, weaponName } from "./HeroKit";
 import { foxSlots } from "./GameState";
 import { hero } from "../characters.json";
 import { state as s, type Item } from "./GameState";
@@ -48,7 +48,7 @@ export function channel(dt: number) {
       )
         continue;
     }
-    p.progress += dt * (buffalo ? 1 : hero.pickupSpeed);
+    p.progress += dt * (heavy ? 1 : hero.pickupSpeed);
     active.push(i);
   }
   // Nếu nhiều món hoàn tất cùng lúc, xét phẩm chất cao trước để tránh mất món thấp.

@@ -1,6 +1,6 @@
 import spears from "./spears.png?inline";
 import blasts from "./blasts.png?inline";
-import { buffalo, charge, playerArt, spear } from "./HeroKit";
+import { charge, heavy, playerArt, spear } from "./HeroKit";
 import { grips } from "./CombatFx";
 import { pose, bowFrames } from "./WeaponMotion";
 import { cursor } from "./Input";
@@ -53,14 +53,19 @@ function loadEffects(src: string, explosion: boolean) {
 loadEffects(blasts, true);
 loadEffects(spears, false);
 
-export function drawBlast(sprite:T.Sprite, grade:Grade, age:number) {
-  const tex = maps["Blast-"+grade];
+export function drawBlast(
+  sprite: T.Sprite,
+  grade: Grade,
+  age: number,
+  radius = cfg.types.Bomb.radius,
+) {
+  const tex = maps["Blast-" + grade];
   sprite.visible = !!tex;
-  if(!tex) return;
+  if (!tex) return;
   const t = age / cfg.types.Bomb.effect;
   sprite.material.map = tex;
-  sprite.material.opacity = Math.min(1,(1-t)*2);
-  sprite.scale.setScalar(cfg.types.Bomb.radius*(0.45+1.42*Math.sqrt(t)));
+  sprite.material.opacity = Math.min(1, (1 - t) * 2);
+  sprite.scale.setScalar(radius * (0.45 + 1.42 * Math.sqrt(t)));
 }
 // Tách từng vùng của bộ ảnh khi nạp, dùng chung cho HUD và cảnh 3D.
 function loadSheet(src: string, cells: Record<string, number[]>) {
@@ -231,11 +236,13 @@ export function updateItems(now: number) {
   held.renderOrder = 5;
   if (selected) {
     equip(held, selected.kind, selected.kind === "Bomb" ? 0.65 : 1.22, selected.grade);
-    if (buffalo && selected.kind === "Bow") {
-      held.scale.setScalar(s.spin > 0 ? 2.05 : 1.48);
-      held.center.set(0.28,0.28);
-      const angle = s.angle + (s.spin > 0 ? 2*Math.PI*(1-s.spin/spear.duration) : 0);
-      held.material.rotation = Math.atan2(-0.82*Math.cos(angle),Math.sin(angle))-Math.PI/4;
+    if (heavy && selected.kind === "Bow") {
+      held.scale.setScalar(s.spin > 0 ? 2.05 : s.lunge ? 1.85 : 1.48);
+      held.center.set(0.28, 0.28);
+      const angle =
+        s.angle + (s.spin > 0 ? 2 * Math.PI * (1 - s.spin / spear.duration) : 0);
+      held.material.rotation =
+        Math.atan2(-0.82 * Math.cos(angle), Math.sin(angle)) - Math.PI / 4;
     } else pose(
       held,
       s,

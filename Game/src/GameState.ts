@@ -23,6 +23,8 @@ export type Shot = Point & {
   grade: Grade;
   fuse: number;
   travelTime: number;
+  radius: number;
+  heightPeak: number;
   rolling?: boolean;
   enemy: boolean;
   damage: number;
@@ -73,6 +75,14 @@ const bosses = cfg.boss.homes.map(([x, z]): Boss => ({
 export const state = {
   spin: 0,
   frenzy: 0,
+  lunge: null as null | {
+    origin: Point;
+    end: Point;
+    elapsed: number;
+    duration: number;
+    damage: number;
+    hit: boolean;
+  },
   weaponRanks: { Bow: 1, Bomb: 1, Shotgun: 1 },
   pos: point(spawn),
   hp: 100,
@@ -109,6 +119,8 @@ export const state = {
     enemy: false,
     fuse: 0,
     travelTime: 0,
+    radius: cfg.types.Bomb.radius,
+    heightPeak: cfg.types.Bomb.height,
     damage: 0,
     kind: "Bow",
     angle: 0,

@@ -1,14 +1,15 @@
 import { grades, type Grade } from "./Quality";
 import {
   bombDistance,
-  buffalo,
+  gorilla,
+  heavy,
   cooldownRate,
   kit,
   spear,
   cooldown,
   playerRange as reach,
 } from "./HeroKit";
-import { strike } from "./Skill";
+import { spearLunge, strike } from "./Skill";
 import { foxSlots } from "./GameState";
 import { revealDuration } from "./Visibility";
 import { state as s, type Kind } from "./GameState";
@@ -50,19 +51,24 @@ export class Shotgun extends Weapon {
 }
 class Spear extends Weapon {
   cast(angle: number, _length: number, grade: Grade) {
+    const dmg = spear.damage + cfg.damageStep * grades[grade].step;
+    if (gorilla) {
+      spearLunge(angle, reach("Bow", grade), dmg);
+      return;
+    }
     s.spin = spear.duration;
-    strike(reach("Bow", grade), spear.damage + cfg.damageStep * grades[grade].step);
+    strike(reach("Bow", grade), dmg);
   }
 }
 const weapons: Record<Kind, Weapon> = {
   Bomb: new Bomb(),
-  Bow: buffalo ? new Spear() : new Bow(),
+  Bow: heavy ? new Spear() : new Bow(),
   Shotgun: new Shotgun(),
 };
 export function use(index: number, target: Point) {
   const slot = s.slots[index];
   if (
-    (buffalo && (s.dash || s.spin > 0)) ||
+    (heavy && (s.dash || s.spin > 0 || s.lunge)) ||
     inWater(s.pos) ||
     !slot ||
     slot.kind !== foxSlots[index] ||

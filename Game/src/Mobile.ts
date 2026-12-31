@@ -1,5 +1,5 @@
 import { grades } from "./Quality";
-import { buffalo, playerArt as art, playerRange as reach, weaponName } from "./HeroKit";
+import { buffalo, heroSkillName, playerArt as art, playerRange as reach, weaponName } from "./HeroKit";
 import { foxSlots } from "./GameState";
 import { autoScreen, syncOrientation } from "./Screen";
 import { state as s } from "./GameState";
@@ -34,7 +34,7 @@ html.touch body{position:fixed;inset:0;width:100%;height:100%;margin:0;padding:0
 
 #pad{position:absolute;right:max(3cqw,env(safe-area-inset-right));bottom:max(1.5cqh,env(safe-area-inset-bottom));width:calc(3.45 * var(--u));height:calc(3.25 * var(--u))}
 #pad button{transform:translate(50%,50%)}
-.touch #mobile #roll{right:26%;bottom:34%;width:calc(1.41 * var(--u));height:calc(1.41 * var(--u));border:3px solid #ffe7a9;background:radial-gradient(#e0852bf0,#6e3412ef 72%);box-shadow:0 0 0 2px #8a4416,0 0 14px #ffb42988,inset 0 0 10px #ffd27888;font-size:clamp(12px,3.4dvh,18px)}
+.touch #mobile #roll{right:26%;bottom:34%;width:calc(1.41 * var(--u));height:calc(1.41 * var(--u));border:3px solid #ffe7a9;background:radial-gradient(#e0852bf0,#6e3412ef 72%);box-shadow:0 0 0 2px #8a4416,0 0 14px #ffb42988,inset 0 0 10px #ffd27888;font-size:clamp(10px,calc(var(--u) * .17),15px);line-height:1.05;white-space:nowrap}
 #roll svg{width:calc(.74 * var(--u));height:calc(.6 * var(--u));filter:drop-shadow(0 2px 2px #402010)}
 #mobile i.icon{width:calc(var(--u)*.48);height:calc(var(--u)*.48);flex:none;background:center/contain no-repeat;font:normal 20px/1 system-ui}
 #pad button[data-slot] span{display:block;max-width:86%;font-size:clamp(8px,calc(var(--u) * .148),11px);line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
@@ -64,7 +64,7 @@ html.touch body{position:fixed;inset:0;width:100%;height:100%;margin:0;padding:0
 <div id="life"><span></span><div><i></i></div></div><div id="notice"></div>
 <div id="stick" aria-label="Di chuyển"><i></i></div>
 <div id="pad">
-<button id="roll" aria-label="Kỹ năng ${buffalo ? "húc" : "lướt"}"><svg viewBox="0 0 56 44" fill="#ffedb4"><path d="M3 14L24 14L18 21H1ZM8 26H19L14 32H4ZM22 3L53 21L16 42L29 22Z"/></svg>${buffalo ? "Húc" : "Lướt"}<em></em></button>
+<button id="roll" aria-label="Kỹ năng ${heroSkillName.toLowerCase()}"><svg viewBox="0 0 56 44" fill="#ffedb4"><path d="M3 14L24 14L18 21H1ZM8 26H19L14 32H4ZM22 3L53 21L16 42L29 22Z"/></svg>${heroSkillName}<em></em></button>
 <button id="heal" aria-label="Hồi máu nhanh"><i class="icon" style="background-image:var(--Medkit)"></i><span></span></button>
 ${[1, 2, 3].map((n) => '<button data-slot="' + n + '" aria-label="Vũ khí ' + n + '" id="fire' + (n - 1) + '"><i class="icon"></i><span>' + n + "</span><em></em></button>").join("")}
 </div><div id="aimDot" hidden></div>`;

@@ -1,5 +1,14 @@
 import { firstContact } from "./Contact";
-import { buffalo, excite, kit, rollTravelTime } from "./HeroKit";
+import {
+  bombHeight,
+  bombRadius,
+  bombTravelTime,
+  buffalo,
+  damageTaken,
+  excite,
+  heavy,
+  kit,
+} from "./HeroKit";
 import { impact } from "./Momentum";
 import { effects } from "./FxEvents";
 import { damage, type Grade } from "./Quality";
@@ -23,7 +32,9 @@ export function launch(
   p.enemy = enemy;
   p.rolling = !enemy && buffalo && kind === "Bomb";
   p.fuse = enemy ? 0 : kit.fuse;
-  p.travelTime = p.rolling ? rollTravelTime(range) : defs.Bomb.duration;
+  p.travelTime = bombTravelTime(range, enemy, p.rolling);
+  p.radius = bombRadius(enemy);
+  p.heightPeak = bombHeight(enemy, p.rolling);
   p.grade = grade;
   p.damage =
     damage(kind, grade, enemy ? 1 : s.weaponRanks[kind]) *
@@ -45,7 +56,7 @@ export function launch(
   return p;
 }
 export function hurt(damage: number) {
-  s.hp = Math.max(0, s.hp - damage);
+  s.hp = Math.max(0, s.hp - damageTaken(damage));
 }
 function hit(t: Target | null, origin: Shot, damage: number, push: number) {
   if (t) {
@@ -72,7 +83,7 @@ function explode(p: Shot) {
   // Chỉ tác động lên phe đối phương, kể cả khi nổ ngay dưới chân người ném.
   const victims = p.enemy ? [null] : [...s.targets, ...s.bots, ...s.bosses];
   for (const t of victims) {
-    const r = dist(t ?? s.pos, p) / d.radius;
+    const r = dist(t ?? s.pos, p) / p.radius;
     if (r <= 1) hit(t, p, p.damage * (1 - r * d.falloff), d.push);
   }
 }
@@ -102,12 +113,12 @@ export function advance(dt: number) {
         } else Object.assign(p, next);
       } else if (!p.rolling) Object.assign(p, next);
       p.travel = Math.hypot(p.x - p.ox, p.z - p.oz);
-      p.height = p.rolling ? 0 : 4 * defs.Bomb.height * t * (1 - t);
+      p.height = p.rolling ? 0 : 4 * p.heightPeak * t * (1 - t);
       if (p.age + 1e-9 >= p.travelTime + p.fuse) explode(p);
       continue;
     }
     const d = defs[p.kind];
-    const radius = p.kind === "Shotgun" && !p.enemy ? (buffalo ? 0.16 : 0.05) : d.radius;
+    const radius = p.kind === "Shotgun" && !p.enemy ? (heavy ? 0.16 : 0.05) : d.radius;
     const end = Math.min(p.range, p.travel + d.speed * dt);
     // Chia nhỏ bước bay để không xuyên góc tường hoặc bỏ qua mục tiêu.
     while (p.active && p.travel < end) {

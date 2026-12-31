@@ -2,7 +2,7 @@ import * as T from "three";
 import { state as s, type Kind } from "./GameState";
 import type { Grade } from "./Quality";
 import { colors, bolt, shine, strip } from "./RibbonBatch";
-import { buffalo } from "./HeroKit";
+import { heavy } from "./HeroKit";
 import { nowFx, triggers } from "./CombatFx";
 import { camera } from "./Camera";
 import cfg from "../weapons.json";
@@ -115,8 +115,8 @@ export function pose(
   const age = event?.kind === kind ? Math.max(0, time - event.time) : 100;
   if (
     kind === "Bomb" &&
-    (owner === s && buffalo
-      ? s.shots.some((p) => p.active && !p.enemy && p.rolling)
+    (owner === s && heavy
+      ? s.shots.some((p) => p.active && !p.enemy && p.kind === "Bomb")
       : age < cfg.types.Bomb.duration)
   ) {
     sprite.visible = false;

@@ -1,40 +1,64 @@
 import bull from "./buffalo.png?inline";
-import { buffalo } from "./HeroKit";
+import ape from "./gorilla.png?inline";
+import { buffalo, gorilla, heroId } from "./HeroKit";
 import clip from "./fox-idle.mp4?inline";
+
+export function keyOutCreamBg(
+  canvas: HTMLCanvasElement,
+  image: HTMLImageElement,
+  w = 864,
+  h = 1152,
+) {
+  const ctx = canvas.getContext("2d")!;
+  ctx.drawImage(image, 0, 0, w, h);
+  const frame = ctx.getImageData(0, 0, w, h);
+  const pixels = frame.data;
+  // Lọc phông màu kem, giữ chi tiết nhân vật và bệ gỗ.
+  for (let i = 0; i < pixels.length; i += 4) {
+    const y = Math.floor(i / (4 * w));
+    const threshold = y > 900 ? 145 : 183;
+    if (y < 90 || y > 1077) {
+      pixels[i + 3] = 0;
+    } else if (
+      pixels[i] > 181 &&
+      pixels[i + 1] > 164 &&
+      pixels[i] - pixels[i + 2] < 54
+    ) {
+      pixels[i + 3] = Math.max(
+        0,
+        Math.min(255, (threshold + 18 - pixels[i + 2]) * 14),
+      );
+    }
+  }
+  ctx.putImageData(frame, 0, 0);
+}
 
 // Tách nền trung tính của clip ngay khi giải mã, giữ nguyên chuyển động gốc.
 export function mountFox(cabin: HTMLElement) {
-  if (buffalo) {
+  if (buffalo || gorilla) {
+    const src = gorilla ? ape : bull;
     const portrait = document.createElement("canvas");
     portrait.width = 864;
     portrait.height = 1152;
-    portrait.style.cssText = "position:absolute;pointer-events:none;left:37%;top:6%;transform:translateX(-50%);height:86%";
+    portrait.style.cssText =
+      "position:absolute;pointer-events:none;left:37%;top:6%;transform:translateX(-50%);height:86%";
     const charIcon = document.createElement("canvas");
     charIcon.width = charIcon.height = 180;
-    charIcon.style.cssText = "position:absolute;top:60%;left:5.75%;width:7.2%;height:11.2%;border-radius:18%;border:.16cqw solid #f0bd6e;box-shadow:inset 0 .12cqw .2cqw #ffdf9e55,0 .16cqw .35cqw #34160799;background:radial-gradient(#b57644,#7d4724);pointer-events:none";
+    charIcon.style.cssText =
+      "position:absolute;top:60%;left:5.75%;width:7.2%;height:11.2%;border-radius:18%;border:.16cqw solid #f0bd6e;box-shadow:inset 0 .12cqw .2cqw #ffdf9e55,0 .16cqw .35cqw #34160799;background:radial-gradient(#b57644,#7d4724);pointer-events:none";
     const image = new Image();
     image.onload = () => {
-      const ctx = portrait.getContext("2d")!;
-      ctx.drawImage(image, 0, 0, 864, 1152);
-      const frame = ctx.getImageData(0, 0, 864, 1152);
-      const pixels = frame.data;
-      // Lọc phông màu kem, giữ màu vàng và nâu trên sừng và bệ.
-      for(let i=0;i<pixels.length;i+=4) {
-        const y = Math.floor(i / (4*864));
-        const threshold = y > 900 ? 145 : 183;
-        if (y < 106) pixels[i+3]=0;
-        if (pixels[i] > 181 && pixels[i+1] > 164 && pixels[i]-pixels[i+2] < 54)
-          pixels[i+3] = Math.max(0, Math.min(255, (threshold+18-pixels[i+2])*14));
-        if(y>1077) pixels[i+3]=0;
-      }
-      ctx.putImageData(frame,0,0);
-      charIcon.getContext("2d")!.drawImage(portrait, 150, 125, 560, 560, 0, 0, 180, 180);
+      keyOutCreamBg(portrait, image, 864, 1152);
+      charIcon
+        .getContext("2d")!
+        .drawImage(portrait, 150, 125, 560, 560, 0, 0, 180, 180);
     };
-    image.src = bull;
+    image.src = src;
     cabin.prepend(portrait);
     const avatar = new Image();
-    avatar.src = bull;
-    avatar.style.cssText = "position:absolute;top:5.3%;left:3.25%;width:5.55%;height:10%;border-radius:14%;object-fit:cover;object-position:50% 23%;pointer-events:none";
+    avatar.src = src;
+    avatar.style.cssText =
+      "position:absolute;top:5.3%;left:3.25%;width:5.55%;height:10%;border-radius:14%;object-fit:cover;object-position:50% 23%;pointer-events:none";
     cabin.querySelector("#west")!.append(avatar, charIcon);
     return () => {};
   }
@@ -125,7 +149,9 @@ export function mountFox(cabin: HTMLElement) {
   function sync() {
     const info = document.getElementById("foxDetail");
     const host =
-      info && !info.hidden && info.dataset.hero !== "buffalo" ? info : cabin;
+      info && !info.hidden && info.dataset.hero === "fox" && heroId === "fox"
+        ? info
+        : cabin;
     if (layer.parentElement !== host) host.prepend(shadow, layer);
     if (document.hidden || host.closest("[hidden],[data-motion=off]"))
       video.pause();

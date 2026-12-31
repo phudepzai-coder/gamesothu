@@ -1,6 +1,7 @@
 import fox from "./fox.png?inline";
 import bull from "./buffalo.png?inline";
-import { buffalo } from "./HeroKit";
+import ape from "./gorilla.png?inline";
+import { buffalo, gorilla, heroName } from "./HeroKit";
 
 // Hộp thoại nằm trên cả cửa hàng và các menu, chặn tương tác khi xoay dọc.
 const prompt = document.createElement("dialog");
@@ -18,11 +19,11 @@ prompt.innerHTML = `
 @keyframes turn-phone{0%,12%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 @media(prefers-reduced-motion:reduce){#rotateDevice rect{animation:none;transform:rotate(-90deg)}}
 </style>
-<img alt="${buffalo ? "Trâu" : "Cáo"}">
+<img alt="${heroName}">
 <h2 id="rotateTitle">Xoay ngang để chơi</h2>
 <p>Đặt điện thoại nằm ngang. Nếu màn hình chưa xoay, hãy bật tự động xoay trên thiết bị.</p>
 <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="31" y="16" width="38" height="68" rx="7"/><path d="M92 48Q90 14 56 7M63 2L56 7L62 14M8 52Q10 86 44 93M37 98L44 93L38 86"/></svg>`;
-prompt.querySelector("img")!.src = buffalo ? bull : fox;
+prompt.querySelector("img")!.src = gorilla ? ape : buffalo ? bull : fox;
 prompt.oncancel = (e) => e.preventDefault();
 document.body.append(prompt);
 // Chặn menu chọn chữ, phóng to hai ngón và trôi khung nhìn trên Safari/Chrome mobile.

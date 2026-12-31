@@ -27,7 +27,7 @@ try {
     assert.equal(playerRange("Bomb", grade), expected);
   }
 
-  // 2. Tốc độ thường của Trâu (3.0) chậm hơn trước (3.6) và chậm hơn tốc độ lăn bom (3.4).
+  // 2. Tốc độ thường của Trâu (3.0) chậm hơn trước (3.6) và chậm hơn tốc độ lăn bom (4.5).
   s.frenzy = 0;
   assert.equal(moveSpeed(), 3);
   assert.equal(cooldownRate(), 1);
@@ -42,8 +42,10 @@ try {
   const bomb = s.shots.find((p) => p.active && p.kind === "Bomb");
   assert(bomb && bomb.rolling);
   assert.equal(bomb.range, 8);
+  assert.equal(bomb.fuse, 0);
+  assert.equal(bomb.radius, 1.25);
   const bombSpeed = bomb.range / bomb.travelTime;
-  assert(Math.abs(bombSpeed - 3.4) < 1e-6);
+  assert(Math.abs(bombSpeed - 4.5) < 1e-6);
   assert(bombSpeed > moveSpeed());
 
   // Di chuyển bình thường không có Hưng phấn: 1 giây đi ~3 ô.
@@ -151,7 +153,7 @@ try {
   assert(detour.length > 2);
 
   console.log(
-    "OK: Buffalo roll ranges (7/8/9/10), roll speed 3.4, slow base speed 3.0, Frenzy passive (+speed & faster cooldowns), 3-tile bridges & railing block",
+    "OK: Buffalo roll ranges (7/8/9/10), roll speed 4.5, instant blast radius 1.25, base speed 3.0, Frenzy passive, 3-tile bridges & railing block",
   );
 } finally {
   await v.close();

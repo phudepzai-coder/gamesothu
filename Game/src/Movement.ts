@@ -1,10 +1,11 @@
 import { moveSpeed } from "./HeroKit";
-import { updateDash } from "./Skill";
+import { updateDash, updateLunge } from "./Skill";
 import { state as s } from "./GameState";
 import { steer } from "./Momentum";
 
 export function move(dt: number) {
   if (updateDash(dt)) return;
+  if (updateLunge(dt)) return;
   const analog = Math.hypot(s.stick.x, s.stick.z);
   const a = s.pos,
     b = analog ? { x: a.x + s.stick.x, z: a.z + s.stick.z } : s.path[0];

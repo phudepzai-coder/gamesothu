@@ -1,5 +1,5 @@
 import { updateForces } from "./Momentum";
-import { buffalo } from "./HeroKit";
+import { heroSkillName } from "./HeroKit";
 import { tickCooldowns } from "./Weapon";
 import { startFx, endFx } from "./CombatFx";
 import { tuning } from "./RibbonBatch";
@@ -159,7 +159,7 @@ function frame(now: number) {
     n = id(s.pos);
   hero.position.set(x, tile(n) === "r" ? -0.27 : tile(n) === "B" ? 0.06 : 0, z);
   hero.rotation.y = s.angle;
-  const skillName = buffalo ? "HÚC" : "LƯỚT";
+  const skillName = heroSkillName.toUpperCase();
   const label =
     tile(n) === "r"
       ? "DƯỚI NƯỚC · KHÓA VŨ KHÍ & " + skillName

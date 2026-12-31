@@ -2,7 +2,7 @@ import { restore, dailyShards, fmt, required } from "./Progress";
 import { isAppleBrowser, enterFullscreen, mustRotate } from "./Screen";
 import { mountStore } from "./Store";
 import wallet from "./wallet.png?inline";
-import { buffalo } from "./HeroKit";
+import { heroId, heroName, heroSkillName } from "./HeroKit";
 import { mountFox } from "./LobbyFox";
 import { mountModes } from "./Modes";
 import artwork from "./cabin.png?inline";
@@ -88,7 +88,7 @@ root.innerHTML = `
 </div><button id="play">CHƠI NGAY</button>
 <button id="profile" aria-label="Hồ sơ người chơi" style="left:2.6%;top:4.3%;width:21.5%;height:11.4%"></button>
 <button id="shop" aria-label="Cửa hàng" style="left:2.4%;top:32%;width:14%;height:24%"></button>
-<button id="fox" aria-label="${buffalo ? "Nhân vật Trâu" : "Nhân vật Cáo"}" style="left:2.4%;top:58%;width:14%;height:24%"></button>
+<button id="fox" aria-label="Nhân vật ${heroName}" style="left:2.4%;top:58%;width:14%;height:24%"></button>
 <button id="chest" aria-label="Mở rương miễn phí" style="left:77.6%;top:31%;width:18.6%;height:34.5%"></button>
 ${["Rương ngày", "Rương bạc", "Rương nhiệm vụ"].map((name, i) => '<button aria-label="' + name + '" id="reward' + i + '" style="width:5.8%;height:11.7%;top:67.8%;left:' + (77.6 + i * 6.35) + '%"></button>').join("")}
 </div>
@@ -154,19 +154,19 @@ const roster = mountRoster(root, data, syncFox, open, reward, shop, {
   refresh,
   option,
 });
-const heroName = buffalo ? "Trâu" : "Cáo";
 const levelText = root.querySelector<HTMLElement>("#profileLevel b")!;
 const levelBar = root.querySelector<HTMLElement>("#profileLevel i span")!;
 function refresh() {
-  if (!buffalo) state.weaponRanks = data.fox.weapons;
+  const isFox = heroId === "fox";
+  if (isFox) state.weaponRanks = data.fox.weapons;
   roster.update();
   store.update();
-  const level = buffalo ? 1 : data.fox.level;
-  const need = buffalo ? 0 : required(data.fox);
+  const level = isFox ? data.fox.level : 1;
+  const need = isFox ? required(data.fox) : 0;
   levelText.textContent = "LV. " + level;
-  levelBar.style.width = buffalo
-    ? "100%"
-    : (need ? Math.min(100, (100 * data.fox.shards) / need) : 100) + "%";
+  levelBar.style.width = isFox
+    ? (need ? Math.min(100, (100 * data.fox.shards) / need) : 100) + "%"
+    : "100%";
   get("gold").textContent = fmt(data.gold);
   get("gems").textContent = fmt(data.gems);
   document.querySelector("output")!.hidden = !data.stats;
@@ -245,11 +245,11 @@ window.addEventListener(
   true,
 );
 get("profile").onclick = () => {
-  const level = buffalo ? 1 : data.fox.level;
+  const level = heroId === "fox" ? data.fox.level : 1;
   open(
     "Player 1 · " + heroName + " · Cấp " + level,
     "Đảo Bình Minh · Chơi đơn với 49 dân làng & 5 Iron Golem.<br>Chuột phải để di chuyển và nhặt đồ. Q, W, E dùng vũ khí. R để " +
-      (buffalo ? "húc" : "lướt") +
+      heroSkillName.toLowerCase() +
       ". H hồi máu. Esc về menu.",
   );
   if (started)

@@ -1,4 +1,4 @@
-import { buffalo, playerRange, spear } from "./HeroKit";
+import { heavy, playerRange, spear } from "./HeroKit";
 import { cell, tile } from "./MapLoader";
 import * as T from "three";
 import { state as s, type Shot, type Kind } from "./GameState";
@@ -123,7 +123,7 @@ effects.launch = (p, owner, g, primary) => {
       t = v;
       break;
     }
-  t.pelletSize = p.enemy ? 1 : buffalo ? 1.65 : 0.74;
+  t.pelletSize = p.enemy ? 1 : heavy ? 1.65 : 0.74;
   t.shot = p;
   t.kind = p.kind as Kind;
   t.g = g;
@@ -182,6 +182,25 @@ effects.launch = (p, owner, g, primary) => {
     if (g === "ultimate") piece(start, g, "shock", 0.22, gun ? 0.72 : 0.42);
   }
 };
+effects.slam = (pos, radius) => {
+  const ground = a.set(pos.x, 0.08, pos.z);
+  piece(ground, "gold", "slam", 0.48, radius);
+  for (let j = 0; j < 10; j++) {
+    const ang = (j * Math.PI * 2) / 10 + Math.random() * 0.25;
+    const spd = 2.4 + Math.random() * 1.8;
+    piece(
+      ground,
+      "bronze",
+      "smoke",
+      0.46 + Math.random() * 0.14,
+      0.62 + Math.random() * 0.22,
+      Math.sin(ang) * spd,
+      0.85 + Math.random() * 0.7,
+      Math.cos(ang) * spd,
+    );
+  }
+  sparks(ground, "gold", 16, 0, Math.PI * 2, radius * 2.1, 0.34);
+};
 effects.tick = (dt) => {
   clock += dt;
   for (const t of trails) {
@@ -200,7 +219,7 @@ effects.tick = (dt) => {
       t.shot = null;
       t.done = clock;
       if (t.kind === "Bomb") {
-        const radius = cfg.types.Bomb.radius;
+        const radius = p.radius || cfg.types.Bomb.radius;
         if ("~r".includes(tile(cell(p.x, p.z)))) {
           const surface = a.set(p.x, -0.14, p.z);
           for (let j = 0; j < 7; j++) {
@@ -501,6 +520,13 @@ function particles() {
         spot(q.pos, r * 0.78 * (0.35 + 0.65 * s1), waterDeep, f * 0.3, true);
         wave(q.pos, r * (0.18 + 0.82 * s1), waterFoam, f * 0.95);
         wave(q.pos, r * (0.08 + 0.68 * s1), waterBright, f * 0.72);
+        break;
+      }
+      case "slam": {
+        const s1 = Math.sqrt(u);
+        spot(q.pos, r * 0.85 * (0.25 + 0.75 * s1), colors.gold.main, f * 0.24, true);
+        wave(q.pos, r * (0.14 + 0.86 * s1), colors.gold.core, f * 0.95);
+        wave(q.pos, r * (0.06 + 0.68 * s1), colors.bronze.main, f * 0.8);
         break;
       }
       case "mist": {

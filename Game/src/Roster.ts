@@ -1,6 +1,7 @@
 import foxPortrait from "./fox.png?inline";
 import bull from "./buffalo.png?inline";
-import { buffalo, selectionKey } from "./HeroKit";
+import ape from "./gorilla.png?inline";
+import { heroId, heroName, selectionKey, type HeroId } from "./HeroKit";
 import { fmt, type Progress, type UpgradeMenu } from "./Progress";
 import picture from "./roster.png?inline";
 import { mountFoxDetail } from "./FoxDetail";
@@ -59,37 +60,40 @@ export function mountRoster(
  <div id="cards" aria-label="Danh sách nhân vật"></div>
  <div id="track"><div></div></div><button id="more" aria-label="Cuộn danh sách">▼</button>`;
   root.append(page);
-  function choose(isBull: boolean) {
-    if (buffalo === isBull) {
+  function choose(target: HeroId) {
+    if (heroId === target) {
       show(false);
       return;
     }
     try {
-      localStorage.setItem(selectionKey, isBull ? "buffalo" : "fox");
+      localStorage.setItem(selectionKey, target);
       location.reload();
     } catch {
       open("Chọn nhân vật", "Hãy bật lưu trữ của trình duyệt để đổi nhân vật.");
     }
   }
-  function selectHero(isBull: boolean) {
-    if (buffalo === isBull) {
+  const displayName = (id: HeroId) =>
+    id === "gorilla" ? "Khỉ đột" : id === "buffalo" ? "Trâu" : "Cáo";
+  function selectHero(target: HeroId) {
+    if (heroId === target) {
       detail.back();
       show(false);
       return;
     }
     const paused = root.querySelector("#play")?.textContent === "TIẾP TỤC";
     if (!paused) {
-      choose(isBull);
+      choose(target);
       return;
     }
     open(
-      isBull ? "Đổi sang Trâu?" : "Đổi sang Cáo?",
+      "Đổi sang " + displayName(target) + "?",
       "Trận hiện tại sẽ kết thúc để bắt đầu trận mới với nhân vật " +
-        (isBull ? "Trâu." : "Cáo."),
+        displayName(target) +
+        ".",
     );
     menu.option("Đổi nhân vật", () => {
       root.querySelector<HTMLDialogElement>("#panel")!.close();
-      choose(isBull);
+      choose(target);
     });
   }
   const detail = mountFoxDetail(
@@ -105,28 +109,29 @@ export function mountRoster(
   const cards = page.querySelector<HTMLElement>("#cards")!;
   const more = page.querySelector<HTMLButtonElement>("#more")!;
   const thumb = page.querySelector<HTMLElement>("#track div")!;
-  // Dùng cùng khung và mở màn hình chi tiết đồng bộ cho cả Cáo lẫn Trâu.
-  function heroCard(isBull: boolean) {
+  // Dùng cùng khung và mở màn hình chi tiết đồng bộ cho cả Cáo, Trâu và Khỉ đột.
+  function heroCard(id: HeroId) {
     const btn = document.createElement("button");
     btn.className = "heroCard";
-    btn.id = isBull ? "buffaloCard" : "foxCard";
-    btn.setAttribute("aria-pressed", String(buffalo === isBull));
+    btn.id = id + "Card";
+    btn.setAttribute("aria-pressed", String(heroId === id));
     const image = new Image();
     image.alt = "";
-    image.src = isBull ? bull : foxPortrait;
+    image.src = id === "gorilla" ? ape : id === "buffalo" ? bull : foxPortrait;
     const title = document.createElement("strong");
     const level = document.createElement("small");
     level.textContent = "Cấp 1";
-    title.append(isBull ? "TRÂU" : "CÁO", level);
+    title.append(displayName(id).toUpperCase(), level);
     btn.append(image, title);
-    btn.onclick = () => detail.show(isBull);
+    btn.onclick = () => detail.show(id);
     cards.append(btn);
     return level;
   }
-  const badge = heroCard(false);
-  heroCard(true);
-  if (buffalo) trigger.ariaLabel = "Nhân vật Trâu";
-  for (let i = 1; i < 11; i++) {
+  const badge = heroCard("fox");
+  heroCard("buffalo");
+  heroCard("gorilla");
+  trigger.ariaLabel = "Nhân vật " + heroName;
+  for (let i = 1; i < 10; i++) {
     const btn = document.createElement("button");
     const x = [325, 500, 675, 849][i % 4],
       y = [234, 415, 595][Math.floor(i / 4)];
