@@ -30,6 +30,10 @@ export function excite() {
   if (buffalo) s.frenzy = characters.buffalo.frenzyDuration;
 }
 
+export function maxHp() {
+  return gorilla ? characters.gorilla.hp : 100;
+}
+
 export function damageTaken(amount: number) {
   return gorilla ? amount * (1 - characters.gorilla.armor) : amount;
 }
@@ -111,3 +115,4 @@ export function cooldown(k: Kind) {
   if (gorilla && k === "Bow") return gorillaSpear.cooldown;
   return buffalo && k === "Bow" ? spear.cooldown : cfg.types[k].cooldown;
 }
+s.hp = maxHp();

@@ -6,7 +6,8 @@
     "frenzyCooldownRate": 1.35
   },
   "gorilla": {
-    "speed": 3.4,
+    "hp": 160,
+    "speed": 2.8,
     "armor": 0.2,
     "slam": {
       "range": 3,

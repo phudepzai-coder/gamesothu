@@ -1,3 +1,4 @@
+import { maxHp } from "./HeroKit";
 import { steer, resetMotion } from "./Momentum";
 import { randomGrade, reach } from "./Quality";
 import { hidden, revealDuration } from "./Visibility";
@@ -74,7 +75,7 @@ export function villagers(dt: number) {
   s.reveal = Math.max(0, s.reveal - dt);
   if (s.hp <= 0) {
     resetMotion(s);
-    s.hp = 100;
+    s.hp = maxHp();
     s.reveal = 0;
     s.frenzy = 0;
     s.pos = point(starts[0]);

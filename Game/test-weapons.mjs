@@ -92,17 +92,23 @@ try {
   s.slots.fill(null);
   for (const kind of ["Shotgun", "Bomb", "Bow"]) {
     const p = spawn(kind);
-    s.pos = point(p.cell);
-    s.pos.x += 0.36;
-    s.path = [{ x: s.pos.x + 2, z: s.pos.z }];
+    const origin = point(p.cell);
+    s.pos = { x: origin.x + 0.36, z: origin.z };
     ticks(20, channel);
     const progress = p.progress;
     assert(progress > 0);
+    // Nhận sát thương khi vẫn đứng chạm vật phẩm không hủy nhặt.
     hurt(1);
     assert.equal(p.progress, progress);
+    // Đi ra khỏi tầm nhặt (0.83) phải hủy ngay tiến độ và không nhặt được nữa.
     s.pos.x += 1.3;
-    ticks(31, channel);
-    s.path = [];
+    ticks(40, channel);
+    assert(p.active);
+    assert.equal(p.progress, 0);
+    assert.equal(s.collecting.length, 0);
+    // Quay lại chạm vật phẩm mới nhặt được từ đầu.
+    s.pos = { ...origin };
+    ticks(51, channel);
     assert(p.active);
     ticks(1, channel);
     assert(!p.active);
@@ -259,8 +265,15 @@ try {
   );
   ticks(25, channel);
   assert.equal(s.collecting.length, 4);
-  hurt(1);
+  // Đi ra khỏi vùng 4 vật phẩm -> hủy toàn bộ tiến độ, không nhặt được từ xa.
   s.pos.x += 3;
+  ticks(27, channel);
+  assert.equal(s.collecting.length, 0);
+  assert(batch.every((p) => p.active && p.progress === 0));
+  // Quay lại đứng chạm cả 4 vật phẩm -> nhặt đồng thời thành công.
+  s.pos = { x: 90.5, z: 45.5 };
+  ticks(25, channel);
+  hurt(1);
   ticks(27, channel);
   assert.equal(s.medkits, 2);
   assert.equal(batch.filter((p) => p.active).length, 1);

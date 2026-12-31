@@ -20,6 +20,7 @@ try {
     playerRange,
     bombDistance,
     moveSpeed,
+    maxHp,
     damageTaken,
     cooldown,
     slam,
@@ -48,18 +49,25 @@ try {
   })) {
     assert(Math.abs(playerRange("Bow", grade) - expected) < 1e-6);
   }
-  assert.equal(moveSpeed(), 3.4);
+  assert.equal(moveSpeed(), 2.8);
+  assert.equal(maxHp(), 160);
+  assert.equal(s.hp, 160);
 
   // 2. Tầm Bom ném gần: Vàng = 4 ô (tùy khoảng cách ngắm), ném xong nổ ngay, bán kính nổ 1.25 (đường kính = 1/2 bom Cáo).
   assert(Math.abs(playerRange("Bomb", "gold") - 4.0) < 1e-6);
   assert(Math.abs(bombDistance(2.5, "gold") - 2.5) < 1e-6);
   assert(Math.abs(bombDistance(9, "gold") - 4.0) < 1e-6);
 
-  // 3. Nội tại Da dày: giảm 20% sát thương nhận vào.
-  s.hp = 100;
+  // 3. Nội tại Da dày: giảm 20% sát thương nhận vào + hồi máu tối đa 160 HP.
+  const { heal } = await load("PickupChannel");
+  s.hp = maxHp();
   assert.equal(damageTaken(50), 40);
   hurt(50);
-  assert.equal(s.hp, 60);
+  assert.equal(s.hp, 120);
+  s.medkits = 1;
+  heal();
+  assert.equal(s.hp, 160);
+  assert.equal(s.medkits, 0);
 
   // 4. Bom ném gần: rolling = false, fuse = 0, radius = 1.25, nổ ngay khi chạm đất.
   s.pos = { x: 90, z: 45 };
@@ -143,7 +151,7 @@ try {
   assert.equal(tile(cell(s.pos.x, s.pos.z)), "B");
 
   console.log(
-    "OK: Gorilla (spear lunge 4/4.5/5/5.5, instant bomb r=1.25 @ 4, shotgun 72°, slam 3 ô / r=2.5, Thick Skin -20%, railing block)",
+    "OK: Gorilla (160 HP, speed 2.8, spear lunge 4/4.5/5/5.5, instant bomb r=1.25 @ 4, shotgun 72°, slam 3 ô / r=2.5, Thick Skin -20%, railing block)",
   );
 } finally {
   await v.close();

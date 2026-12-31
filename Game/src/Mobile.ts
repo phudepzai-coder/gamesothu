@@ -1,5 +1,5 @@
 import { grades } from "./Quality";
-import { buffalo, heroSkillName, playerArt as art, playerRange as reach, weaponName } from "./HeroKit";
+import { buffalo, heroSkillName, maxHp, playerArt as art, playerRange as reach, weaponName } from "./HeroKit";
 import { foxSlots } from "./GameState";
 import { autoScreen, syncOrientation } from "./Screen";
 import { state as s } from "./GameState";
@@ -304,7 +304,8 @@ export function touchHud() {
   life.style.boxShadow = frenzy
     ? "0 0 12px #ffae29aa,inset 0 1px 0 #ffe89c88"
     : "";
-  life.querySelector("i")!.style.width = s.hp + "%";
+  life.querySelector("i")!.style.width =
+    Math.max(0, Math.min(100, (100 * s.hp) / maxHp())) + "%";
   if (performance.now() >= until)
     el("notice").textContent =
       s.collecting.length > 0

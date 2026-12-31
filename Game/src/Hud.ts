@@ -6,6 +6,7 @@ import {
   buffalo,
   gorilla,
   kit,
+  maxHp,
   playerArt as art,
   playerRange as reach,
   slam,
@@ -244,10 +245,15 @@ export function hud(now: number) {
         : msg;
   if (hint.textContent !== status) hint.textContent = status;
   const alive = 1 + s.bots.filter((b) => b.hp > 0).length;
+  const fullHp = maxHp();
   hpText.textContent =
-    "HP " + Math.ceil(s.hp) + "/100" + (t ? " · Bia " + Math.ceil(t.hp) : "");
+    "HP " +
+    Math.ceil(s.hp) +
+    "/" +
+    fullHp +
+    (t ? " · Bia " + Math.ceil(t.hp) : "");
   aliveText.textContent = alive + " người sống";
-  hpFill.style.width = Math.max(0, Math.min(100, s.hp)) + "%";
+  hpFill.style.width = Math.max(0, Math.min(100, (100 * s.hp) / fullHp)) + "%";
   metaLeft.textContent =
     "Đạn " +
     s.shots.filter((p) => p.active && p.kind !== "Explosion").length +

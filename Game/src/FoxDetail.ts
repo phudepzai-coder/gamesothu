@@ -217,7 +217,7 @@ export function mountFoxDetail(
     if (viewing === "gorilla") {
       open(
         "Khỉ đột · Cấp 1",
-        `100 HP · ${characters.gorilla.speed} ô/giây trên cạn · ${(characters.gorilla.speed / 2).toFixed(1)} ô/giây dưới nước.<br>Giáo lao tới, Bom ném gần nổ ngay (nửa đường kính Cáo), Shotgun 72° giống Trâu. Nội tại Da dày giảm ${Math.round(characters.gorilla.armor * 100)}% sát thương.`,
+        `${characters.gorilla.hp} HP · ${characters.gorilla.speed} ô/giây trên cạn · ${(characters.gorilla.speed / 2).toFixed(1)} ô/giây dưới nước.<br>Giáo lao tới, Bom ném gần nổ ngay (nửa đường kính Cáo), Shotgun 72° giống Trâu. Nội tại Da dày giảm ${Math.round(characters.gorilla.armor * 100)}% sát thương.`,
       );
       return;
     }
@@ -607,6 +607,9 @@ export function mountFoxDetail(
         : id === "buffalo"
           ? "KỸ NĂNG\nHúc"
           : "KỸ NĂNG\nLướt";
+    health.textContent = String(
+      id === "gorilla" ? characters.gorilla.hp : 100,
+    );
     speed.textContent =
       (id === "gorilla"
         ? characters.gorilla.speed
