@@ -3,6 +3,9 @@ import {
   fmt,
   cap,
   costs,
+  foxHealth,
+  foxDamage,
+  foxSpeed,
   spent,
   completed,
   price,
@@ -230,7 +233,7 @@ export function mountFoxDetail(
     }
     open(
       "Cáo · Cấp " + data.fox.level,
-      "100 HP · 4 ô/giây trên cạn · 2 ô/giây dưới nước.<br>Nhặt nhanh cả vũ khí và hộp máu. Bấm từng vũ khí để xem các phẩm chất.",
+      `Máu · <b>${fmt(foxHealth[data.fox.level])}</b>　|　Sát thương · <b>${fmt(foxDamage[data.fox.level])}</b>　|　Tốc độ · <b>${foxSpeed}</b><br>Nhặt nhanh cả vũ khí và hộp máu. Bấm từng vũ khí để xem các phẩm chất.<br><small>Trong trận đấu hiện tại: 100 HP · 4 ô/giây trên cạn · 2 ô/giây dưới nước.</small>`,
     );
   };
   const stat = (
@@ -347,7 +350,13 @@ export function mountFoxDetail(
           menu.refresh();
           open(
             "Cáo đã lên cấp " + p.level,
-            "Còn " +
+            "Máu · <b>" +
+              fmt(foxHealth[p.level]) +
+              "</b>　|　Sát thương · <b>" +
+              fmt(foxDamage[p.level]) +
+              "</b>　|　Tốc độ · <b>" +
+              foxSpeed +
+              "</b><br>Còn " +
               fmt(p.shards) +
               " mảnh Cáo." +
               (milestone(p.level) ? "<br>" + milestone(p.level) : "") +
@@ -358,32 +367,41 @@ export function mountFoxDetail(
         !!missing || count < 3,
       );
     }
-    menu.option("Xem bảng chi phí", () => {
+    menu.option("Xem bảng chỉ số & chi phí", () => {
       open(
-        "Chi phí · Cấp 1 – 20",
-        '<table class="statsTable"><tr><th>Cấp</th><th>Mảnh</th><th>Tổng mảnh</th><th>Vàng / chặng</th></tr>' +
+        "Chỉ số Cáo · Cấp 1 – 20",
+        '<div style="max-height:46dvh;overflow:auto"><table class="statsTable"><tr><th>Cấp</th><th>Máu</th><th>ST</th><th>Tốc</th><th>Mảnh</th><th>Vàng</th></tr>' +
           costs
-            .slice(2)
+            .slice(1)
             .map(
               (n, i) =>
                 '<tr style="' +
-                (i + 2 === level + 1
+                (i + 1 === level + 1
                   ? "background:#ffe49b;font-weight:bold"
-                  : "") +
+                  : i + 1 === level
+                    ? "background:#dcf5c6;font-weight:bold"
+                    : "") +
                 '"><td>' +
-                (i + 2) +
+                (i + 1) +
+                (i + 1 >= 17 ? "*" : "") +
+                "</td><td>" +
+                fmt(foxHealth[i + 1]) +
+                "</td><td>" +
+                fmt(foxDamage[i + 1]) +
+                "</td><td>" +
+                foxSpeed +
                 "</td><td>" +
                 fmt(n) +
                 "</td><td>" +
-                fmt(spent(i + 2)) +
-                "</td><td>" +
-                fmt(goldCosts[i + 2]) +
+                fmt(goldCosts[i + 1]) +
                 "</td></tr>",
             )
             .join("") +
-          "</table><br>Tổng · " +
+          "</table></div><small>* Cấp 17–20 là chỉ số ước tính. Tổng mảnh · " +
+          fmt(spent(cap)) +
+          " · Tổng vàng · " +
           fmt(goldCosts.reduce<number>((a, b) => a + b, 0)) +
-          " vàng",
+          "</small>",
       );
       menu.option("Quay lại", upgrade);
     });
@@ -607,15 +625,18 @@ export function mountFoxDetail(
         : id === "buffalo"
           ? "KỸ NĂNG\nHúc"
           : "KỸ NĂNG\nLướt";
-    health.textContent = String(
-      id === "gorilla" ? characters.gorilla.hp : 100,
-    );
-    speed.textContent =
-      (id === "gorilla"
-        ? characters.gorilla.speed
+    health.textContent =
+      id === "gorilla"
+        ? String(characters.gorilla.hp)
         : id === "buffalo"
-          ? characters.buffalo.speed
-          : hero.speed) + " ô/s";
+          ? "100"
+          : fmt(foxHealth[level]);
+    speed.textContent =
+      id === "gorilla"
+        ? characters.gorilla.speed + " ô/s"
+        : id === "buffalo"
+          ? characters.buffalo.speed + " ô/s"
+          : String(foxSpeed);
     stageBadge.textContent = isCurrent ? "ĐANG SỬ DỤNG" : "CHƯA CHỌN";
     stageBadge.style.background = isCurrent
       ? "linear-gradient(#53852d,#32591b)"
@@ -690,9 +711,12 @@ export function mountFoxDetail(
       cards[i].setAttribute("aria-label", heroWeaponLabel(id, k));
       return dmg;
     });
-    damageText.textContent = "SÁT THƯƠNG　 " + values.join(" / ");
-    damageText.style.fontSize = "1.04cqw";
-    damageText.style.justifyContent = "center";
+    damageText.textContent =
+      id === "fox"
+        ? fmt(foxDamage[level])
+        : "SÁT THƯƠNG　 " + values.join(" / ");
+    damageText.style.fontSize = id === "fox" ? "1.54cqw" : "1.04cqw";
+    damageText.style.justifyContent = id === "fox" ? "end" : "center";
   }
   return {
     back: () => (tree.visible() ? tree.back() : back()),

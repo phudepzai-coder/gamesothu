@@ -386,8 +386,27 @@ try {
   console.log(
     "OK: dash braking, click stop, arrow, 7 pellets, wall and boss resistance",
   );
-  const { restore, improve, promote, price, goldCosts, points } =
-    await load("Progress");
+  const {
+    restore,
+    improve,
+    promote,
+    price,
+    goldCosts,
+    points,
+    foxHealth,
+    foxDamage,
+    foxSpeed,
+    costs,
+  } = await load("Progress");
+  assert.equal(foxHealth.length, 21);
+  assert.equal(foxDamage.length, 21);
+  assert.equal(foxHealth[1], 1100);
+  assert.equal(foxHealth[10], 8196);
+  assert.equal(foxHealth[16], 31281);
+  assert.equal(foxHealth[20], 76370);
+  assert.deepEqual(foxDamage, foxHealth);
+  assert.equal(foxSpeed, 97);
+  assert.equal(costs[20], 9000);
   const wallet = { gold: 12226210, fox: restore(undefined, false) };
   for (let lvl = 1; lvl < 20; lvl++) {
     const start = wallet.gold;

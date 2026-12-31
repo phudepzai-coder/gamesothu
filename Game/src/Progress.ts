@@ -3,6 +3,16 @@ export const costs = [
   0, 0, 2, 5, 10, 15, 20, 30, 45, 60, 100, 150, 200, 400, 600, 1000, 1500, 2200,
   3000, 4962, 9000,
 ] as const;
+// Bảng chỉ số Cáo theo cấp (chỉ mục 1..20).
+export const foxHealth = [
+  0, 1100, 1375, 1719, 2149, 2686, 3358, 4198, 5248, 6560, 8196, 10250, 12813,
+  16016, 20020, 25025, 31281, 39101, 48877, 61096, 76370,
+] as const;
+export const foxDamage = [
+  0, 1100, 1375, 1719, 2149, 2686, 3358, 4198, 5248, 6560, 8196, 10250, 12813,
+  16016, 20020, 25025, 31281, 39101, 48877, 61096, 76370,
+] as const;
+export const foxSpeed = 97;
 export const cap = costs.length - 1;
 export const dailyShards = [20, 10, 30];
 export const storeShards = [25, 60, 150];

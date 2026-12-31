@@ -8,6 +8,9 @@ import {
   price,
   improve,
   costs,
+  foxHealth,
+  foxDamage,
+  foxSpeed,
   goldCosts,
   milestone,
   type Progress,
@@ -244,16 +247,16 @@ export function mountUpgrade(
         if (n === p.level + 1 || n === p.level) upgrade();
         else
           open(
-            "Cáo · Cấp " + n,
-            (n < p.level
-              ? "Đã nhận"
-              : "Cần " +
-                fmt(costs[n]) +
-                " mảnh và " +
-                fmt(goldCosts[n]) +
-                " vàng.") +
-              "<br>" +
-              milestone(n),
+            "Cáo · Cấp " + n + (n >= 17 ? " (ước tính)" : ""),
+            `Máu · <b>${fmt(foxHealth[n])}</b>　|　Sát thương · <b>${fmt(foxDamage[n])}</b>　|　Tốc độ · <b>${foxSpeed}</b><br>` +
+              (n < p.level
+                ? "Đã nhận"
+                : "Cần " +
+                  fmt(costs[n]) +
+                  " mảnh và " +
+                  fmt(goldCosts[n]) +
+                  " vàng.") +
+              (milestone(n) ? "<br>" + milestone(n) : ""),
           );
       };
       rail.append(card);
