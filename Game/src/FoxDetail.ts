@@ -9,6 +9,10 @@ import {
   buckHealth,
   buckDamage,
   buckSpeed,
+  gorillaHealth,
+  gorillaDamage,
+  gorillaCosts,
+  gorillaSpeed,
   spent,
   completed,
   price,
@@ -223,8 +227,9 @@ export function mountFoxDetail(
     if (viewing === "gorilla") {
       open(
         "Khỉ đột · Cấp 1",
-        `${characters.gorilla.hp} HP · ${characters.gorilla.speed} ô/giây trên cạn · ${(characters.gorilla.speed / 2).toFixed(1)} ô/giây dưới nước.<br>Giáo lao tới, Bom ném gần nổ ngay (nửa đường kính Cáo), Shotgun 72° giống Trâu. Nội tại Da dày giảm ${Math.round(characters.gorilla.armor * 100)}% sát thương.`,
+        `Máu · <b>${fmt(gorillaHealth[1])}</b>　|　Sát thương · <b>${fmt(gorillaDamage[1])}</b>　|　Tốc độ · <b>${gorillaSpeed}</b><br>Giáo lao tới, Bom ném gần nổ ngay (nửa đường kính Cáo), Shotgun 72° giống Trâu. Nội tại Da dày giảm ${Math.round(characters.gorilla.armor * 100)}% sát thương.<br><small>Trong trận đấu hiện tại: ${characters.gorilla.hp} HP · ${characters.gorilla.speed} ô/giây trên cạn.</small>`,
       );
+      menu.option("Xem bảng chỉ số Khỉ đột · Cấp 1 – 20", showGorillaTable);
       return;
     }
     if (viewing === "buffalo") {
@@ -277,6 +282,33 @@ export function mountFoxDetail(
     );
     menu.option("Quay lại", upgrade);
   };
+  const showGorillaTable = () => {
+    open(
+      "Chỉ số Khỉ đột · Cấp 1 – 20",
+      '<div style="max-height:46dvh;overflow:auto"><table class="statsTable"><tr><th>Cấp</th><th>Máu</th><th>ST</th><th>Tốc</th><th>Mảnh</th></tr>' +
+        gorillaCosts
+          .slice(1)
+          .map(
+            (n, i) =>
+              '<tr style="' +
+              (i === 0 ? "background:#dcf5c6;font-weight:bold" : "") +
+              '"><td>' +
+              (i + 1) +
+              "</td><td>" +
+              fmt(gorillaHealth[i + 1]) +
+              "</td><td>" +
+              fmt(gorillaDamage[i + 1]) +
+              "</td><td>" +
+              gorillaSpeed +
+              "</td><td>" +
+              fmt(n) +
+              "</td></tr>",
+          )
+          .join("") +
+        "</table></div>",
+    );
+    menu.option("Quay lại", upgrade);
+  };
   const upgrade = () => {
     if (viewing !== "fox") {
       open(
@@ -287,6 +319,8 @@ export function mountFoxDetail(
       );
       if (viewing === "buffalo")
         menu.option("Xem bảng chỉ số Buck · Cấp 1 – 20", showBuckTable);
+      else
+        menu.option("Xem bảng chỉ số Khỉ đột · Cấp 1 – 20", showGorillaTable);
       return;
     }
     const p = data.fox,
@@ -661,13 +695,13 @@ export function mountFoxDetail(
           : "KỸ NĂNG\nLướt";
     health.textContent =
       id === "gorilla"
-        ? String(characters.gorilla.hp)
+        ? fmt(gorillaHealth[1])
         : id === "buffalo"
           ? fmt(buckHealth[1])
           : fmt(foxHealth[level]);
     speed.textContent =
       id === "gorilla"
-        ? characters.gorilla.speed + " ô/s"
+        ? String(gorillaSpeed)
         : id === "buffalo"
           ? String(buckSpeed)
           : String(foxSpeed);
@@ -750,9 +784,9 @@ export function mountFoxDetail(
         ? fmt(foxDamage[level])
         : id === "buffalo"
           ? fmt(buckDamage[1])
-          : "SÁT THƯƠNG　 " + values.join(" / ");
-    damageText.style.fontSize = id === "gorilla" ? "1.04cqw" : "1.54cqw";
-    damageText.style.justifyContent = id === "gorilla" ? "center" : "end";
+          : fmt(gorillaDamage[1]);
+    damageText.style.fontSize = "1.54cqw";
+    damageText.style.justifyContent = "end";
   }
   return {
     back: () => (tree.visible() ? tree.back() : back()),

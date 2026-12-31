@@ -1,4 +1,5 @@
 import { state as s, type Target, type Bot } from "./GameState";
+import { gorilla } from "./HeroKit";
 import { clear, dist, inWater, type Point } from "./Pathfinding";
 
 type Actor = Target | typeof s;
@@ -48,6 +49,8 @@ export function impact(
 ) {
   const actor = target ?? s;
   if (actor.hp <= 0 || !force) return;
+  // Nội tại ẩn của Khỉ đột: không bị lay chuyển / knockback khi nhận sát thương.
+  if (!target && gorilla) return;
   const m = motion(actor);
   const resistance = "name" in actor && actor.name === "Iron Golem" ? 0.36 : 1;
   m.kx += x * force * resistance;

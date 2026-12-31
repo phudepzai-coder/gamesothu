@@ -23,6 +23,20 @@ export const buckDamage = [
   21100, 26375, 32969, 41211, 51514, 64393, 80491, 100614,
 ] as const;
 export const buckSpeed = 62;
+// Bảng chỉ số Khỉ đột theo cấp (chỉ mục 1..20).
+export const gorillaHealth = [
+  0, 2000, 2500, 3125, 3906, 4883, 6104, 7629, 9537, 11921, 14901, 18626, 23283,
+  29104, 36380, 45475, 56843, 71054, 88818, 111022, 138778,
+] as const;
+export const gorillaDamage = [
+  0, 1600, 2000, 2500, 3125, 3906, 4883, 6104, 7629, 9537, 11921, 14901, 18626,
+  23283, 29104, 36380, 45475, 56843, 71054, 88818, 111022,
+] as const;
+export const gorillaCosts = [
+  0, 0, 2, 5, 10, 15, 20, 30, 40, 55, 80, 120, 170, 240, 340, 480, 600, 700,
+  800, 900, 1000,
+] as const;
+export const gorillaSpeed = 99;
 export const cap = costs.length - 1;
 export const dailyShards = [20, 10, 30];
 export const storeShards = [25, 60, 150];

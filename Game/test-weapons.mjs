@@ -399,6 +399,10 @@ try {
     buckHealth,
     buckDamage,
     buckSpeed,
+    gorillaHealth,
+    gorillaDamage,
+    gorillaCosts,
+    gorillaSpeed,
     costs,
   } = await load("Progress");
   assert.equal(foxHealth.length, 21);
@@ -420,6 +424,18 @@ try {
   assert.equal(buckDamage[16], 41211);
   assert.equal(buckDamage[20], 100614);
   assert.equal(buckSpeed, 62);
+  assert.equal(gorillaHealth.length, 21);
+  assert.equal(gorillaDamage.length, 21);
+  assert.equal(gorillaCosts.length, 21);
+  assert.equal(gorillaHealth[1], 2000);
+  assert.equal(gorillaHealth[10], 14901);
+  assert.equal(gorillaHealth[20], 138778);
+  assert.equal(gorillaDamage[1], 1600);
+  assert.equal(gorillaDamage[10], 11921);
+  assert.equal(gorillaDamage[20], 111022);
+  assert.equal(gorillaCosts[8], 40);
+  assert.equal(gorillaCosts[20], 1000);
+  assert.equal(gorillaSpeed, 99);
   assert.equal(costs[20], 9000);
   const wallet = { gold: 12226210, fox: restore(undefined, false) };
   for (let lvl = 1; lvl < 20; lvl++) {

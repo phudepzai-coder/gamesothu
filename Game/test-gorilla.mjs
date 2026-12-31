@@ -58,8 +58,10 @@ try {
   assert(Math.abs(bombDistance(2.5, "gold") - 2.5) < 1e-6);
   assert(Math.abs(bombDistance(9, "gold") - 4.0) < 1e-6);
 
-  // 3. Nội tại Da dày: giảm 20% sát thương nhận vào + hồi máu tối đa 160 HP.
+  // 3. Nội tại Da dày: giảm 20% sát thương nhận vào + hồi máu tối đa 160 HP + nội tại ẩn miễn knockback.
   const { heal } = await load("PickupChannel");
+  const { impact, updateForces, motion } = await load("Momentum");
+  s.pos = { x: 90, z: 45 };
   s.hp = maxHp();
   assert.equal(damageTaken(50), 40);
   hurt(50);
@@ -68,6 +70,15 @@ try {
   heal();
   assert.equal(s.hp, 160);
   assert.equal(s.medkits, 0);
+  // Bị đánh mạnh vẫn đứng im, không bị đẩy lùi hay nghiêng người.
+  impact(null, 1, 0, 1.2);
+  const gm = motion(s);
+  assert.equal(gm.kx, 0);
+  assert.equal(gm.kz, 0);
+  assert.equal(gm.tiltX, 0);
+  assert.equal(gm.tiltZ, 0);
+  for (let i = 0; i < 20; i++) updateForces(1 / 60);
+  assert.deepEqual(s.pos, { x: 90, z: 45 });
 
   // 4. Bom ném gần: rolling = false, fuse = 0, radius = 1.25, nổ ngay khi chạm đất.
   s.pos = { x: 90, z: 45 };
@@ -151,7 +162,7 @@ try {
   assert.equal(tile(cell(s.pos.x, s.pos.z)), "B");
 
   console.log(
-    "OK: Gorilla (160 HP, speed 2.8, spear lunge 4/4.5/5/5.5, instant bomb r=1.25 @ 4, shotgun 72°, slam 3 ô / r=2.5, Thick Skin -20%, railing block)",
+    "OK: Gorilla (160 HP, speed 2.8, spear lunge 4/4.5/5/5.5, instant bomb r=1.25 @ 4, shotgun 72°, slam 3 ô / r=2.5, Thick Skin -20%, hidden knockback immunity, railing block)",
   );
 } finally {
   await v.close();
