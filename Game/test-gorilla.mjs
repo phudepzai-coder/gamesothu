@@ -144,7 +144,8 @@ try {
   assert.equal(s.targets[0].hp, 100 - slam.damage);
   assert.equal(s.targets[1].hp, 100);
   assert.equal(s.targets[0].airborne, slam.lift);
-  assert(s.cooldown > 4.9);
+  assert.equal(slam.cooldown, 5.2);
+  assert(s.cooldown > 4.6 && s.cooldown <= 5.2);
 
   // 8. Trên cầu 3 ô cũng không thể lao giáo hoặc nhảy dậm qua lan can xuống nước.
   s.cooldown = 0;

@@ -209,8 +209,8 @@ try {
   for (let i = 0; i < 3; i++) use(i, east());
   assert(s.slots.every((w) => w.remaining > 0));
   dash(east());
-  assert.equal(s.cooldown, 4);
-  ticks(239, updateDash);
+  assert.equal(s.cooldown, 2.5);
+  ticks(149, updateDash);
   assert(s.cooldown > 0);
   updateDash(1 / 60);
   assert.equal(s.cooldown, 0);
@@ -475,7 +475,7 @@ try {
   console.log("OK: weapon prerequisites, gold costs and hero-only damage");
   console.log("OK: 5 bosses, locked aim, 3 weapons, one ultimate per death");
   console.log("OK: simultaneous pickups, medkit cap and quality priority");
-  console.log("OK: river lock, bridge combat, 4s dash");
+  console.log("OK: river lock, bridge combat, 2.5s dash");
   console.log("OK: spawns, channel, slots, cooldown, hits, walls, arc, pool");
 } finally {
   await v.close();
