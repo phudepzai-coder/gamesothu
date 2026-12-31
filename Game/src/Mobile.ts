@@ -116,6 +116,14 @@ window.addEventListener(
   },
   true,
 );
+function capture(el: HTMLElement, pointerId: number) {
+  try {
+    el.setPointerCapture(pointerId);
+  } catch {
+    // Một số phiên bản iOS Safari từ chối capture khi chạm đa điểm nhanh.
+    // Các listener trên window vẫn theo dõi và nhả nút bình thường.
+  }
+}
 function stop() {
   left = -1;
   s.stick.x = s.stick.z = 0;
@@ -123,6 +131,7 @@ function stop() {
 }
 function cancel() {
   right = -1;
+  action = -1;
   aim = null;
   dot.hidden = true;
 }
@@ -131,7 +140,27 @@ export function resetTouch() {
   if (right !== -1) cancel();
 }
 window.addEventListener("blur", resetTouch);
-window.addEventListener("resize", resetTouch);
+window.addEventListener("orientationchange", resetTouch);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) resetTouch();
+});
+// Khi không còn ngón nào chạm màn hình, luôn giải phóng cả joystick lẫn nút kỹ năng
+// phòng trường hợp iOS Safari làm rơi sự kiện pointerup/lostpointercapture.
+function syncEmptyTouches(e: TouchEvent) {
+  if (e.touches.length === 0) resetTouch();
+}
+// Nếu ngón mới chạm là ngón duy nhất trên màn hình (touches.length <= 1),
+// mọi trạng thái giữ cũ chắc chắn đã bị rơi sự kiện -> giải phóng trước pointerdown.
+function syncSingleTouchStart(e: TouchEvent) {
+  if (e.touches.length <= 1) resetTouch();
+}
+window.addEventListener("touchstart", syncSingleTouchStart, {
+  capture: true,
+  passive: true,
+});
+window.addEventListener("touchend", syncEmptyTouches, { passive: true });
+window.addEventListener("touchcancel", syncEmptyTouches, { passive: true });
+
 function steer(e: PointerEvent) {
   if (e.pointerId !== left) return;
   const box = stick.getBoundingClientRect(),
@@ -146,13 +175,13 @@ function steer(e: PointerEvent) {
     "translate(" + s.stick.x * radius + "px," + s.stick.z * radius + "px)";
 }
 stick.onpointerdown = (e) => {
-  if (left !== -1) return;
+  e.preventDefault();
+  if (e.pointerId === right || (left !== -1 && left !== e.pointerId)) return;
   left = e.pointerId;
-  stick.setPointerCapture(left);
+  capture(stick, left);
   s.path = [];
   steer(e);
 };
-stick.onpointermove = steer;
 stick.onlostpointercapture = (e) => {
   if (e.pointerId === left) stop();
 };
@@ -204,30 +233,47 @@ function drag(e: PointerEvent) {
   dot.style.left = e.clientX + "px";
   dot.style.top = e.clientY + "px";
 }
+function releaseAction(e: PointerEvent) {
+  if (e.pointerId !== right) return;
+  drag(e);
+  const chosen = action;
+  const p = aimPoint();
+  cancel();
+  if (chosen === 3) dash(p);
+  else if (chosen >= 0 && s.slots[chosen]) use(chosen, p);
+  else if (chosen >= 0) say("Chưa nhặt " + weaponName(foxSlots[chosen]));
+}
 for (const [i, key] of ["fire0", "fire1", "fire2", "roll"].entries()) {
   const btn = el(key);
   btn.onpointerdown = (e) => {
-    if (right !== -1 || inWater(s.pos)) return;
+    e.preventDefault();
+    if (inWater(s.pos)) return;
+    if (e.pointerId === left || (right !== -1 && right !== e.pointerId)) return;
     right = e.pointerId;
-    btn.setPointerCapture(right);
     startX = e.clientX;
     startY = e.clientY;
     action = i;
-  };
-  btn.onpointermove = drag;
-  btn.onpointerup = (e) => {
-    if (e.pointerId !== right) return;
-    drag(e);
-    const p = aimPoint();
-    if (action === 3) dash(p);
-    else if (s.slots[action]) use(action, p);
-    else say("Chưa nhặt " + weaponName(foxSlots[action]));
-    cancel();
+    aim = null;
+    dot.hidden = true;
+    capture(btn, right);
   };
   btn.onlostpointercapture = (e) => {
     if (e.pointerId === right) cancel();
   };
 }
+// Theo dõi move/up/cancel trên window để không bao giờ bị kẹt nút khi kéo lệch hoặc mất capture.
+window.addEventListener("pointermove", (e) => {
+  if (e.pointerId === left) steer(e);
+  else if (e.pointerId === right) drag(e);
+});
+window.addEventListener("pointerup", (e) => {
+  if (e.pointerId === left) stop();
+  else if (e.pointerId === right) releaseAction(e);
+});
+window.addEventListener("pointercancel", (e) => {
+  if (e.pointerId === left) stop();
+  else if (e.pointerId === right) cancel();
+});
 // Ngón thứ hai vẫn nhận pointerdown khi joystick đang giữ ngón thứ nhất.
 // Chỉ dùng click cho bàn phím hoặc công nghệ hỗ trợ, tránh dùng hai hộp.
 const healButton = el("heal");

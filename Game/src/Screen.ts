@@ -54,14 +54,14 @@ document.addEventListener(
   "touchmove",
   (e) => {
     if (!document.documentElement.classList.contains("touch")) return;
-    if (e.touches.length > 1) {
-      e.preventDefault();
-      return;
-    }
     const target = e.target instanceof Element ? e.target : null;
-    if (!target?.closest("#cards,#routeStrip,#panel")) e.preventDefault();
+    // Các nút điều khiển và canvas đã khóa bằng CSS touch-action: none;
+    // chỉ chặn cuộn/zoom ở vùng nền, tránh cắt sự kiện đa điểm trên iOS Safari.
+    if (target?.closest("#stick,#pad")) return;
+    if (e.touches.length > 1 || !target?.closest("#cards,#routeStrip,#panel"))
+      e.preventDefault();
   },
-  { passive: false, capture: true },
+  { passive: false },
 );
 function pinViewport() {
   if (
